@@ -1,0 +1,22 @@
+# Configuración común de terraform-docs para todas las etapas y módulos.
+# Uso: scripts/docs.sh (regenera todo) o scripts/docs.sh --check (falla si algún README está desactualizado).
+# Solo se reemplaza lo que está entre los marcadores BEGIN_TF_DOCS / END_TF_DOCS; el texto escrito a mano se queda.
+formatter: markdown table
+
+output:
+  file: README.md
+  mode: inject
+
+sort:
+  enabled: true
+  by: required # primero las variables obligatorias, luego las opcionales
+
+settings:
+  anchor: true
+  default: true
+  escape: true
+  html: true
+  lockfile: true # versión exacta de cada provider según .terraform.lock.hcl
+  required: true
+  sensitive: true
+  type: true
