@@ -24,8 +24,8 @@ Apply order: the `3-networks/<env>` root of the same environment first. Without 
 PR plans fail until stage 3 is applied.
 
 ## Before the first apply
-- Billing: each environment's account is in `app_billing_account` (dev: Jesús's account; qa and prod: Hervey's,
-  still to create). Its owner grants `sa-terraform-projects` the role Billing Account User on it (ADR 0007).
+- Billing: each environment's account is in `app_billing_account` (dev: Jesús's account; prod: Hervey's; qa:
+  no free slot yet). Its owner grants `sa-terraform-projects` the role Billing Account User on it (ADR 0007).
 - Stage 1 enables `container` and `servicenetworking` on the net-host projects (GKE and private IP in a Shared VPC).
 
 ## Adding an application

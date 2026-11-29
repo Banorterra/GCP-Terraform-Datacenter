@@ -11,8 +11,9 @@ labels = {
   cost_center = "ti-001"
 }
 
-# TODO: Hervey's billing account (ADR 0007), not created yet. null = the main account, which has no free slot,
-# so the apply fails until this is set.
+# TODO: no billing slot left for qa's application project. The three free-trial accounts (3 projects each)
+# pay for seed, cicd, net-hub, security and the three net-hosts, plus the dev and prod application projects.
+# null = the main account, which is full, so the qa apply fails until a slot is found.
 app_billing_account = null
 
 # One application project (bnt-qa-app-xxxx). Its APIs are the ones the stage 5 components use.

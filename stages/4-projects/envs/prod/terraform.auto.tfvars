@@ -11,9 +11,8 @@ labels = {
   cost_center = "ti-001"
 }
 
-# TODO: Hervey's billing account (ADR 0007), not created yet. null = the main account, which has no free slot,
-# so the apply fails until this is set.
-app_billing_account = null
+# Hervey's account (ADR 0007): it pays for qa-net-host and prod-net-host and has one slot left for this project.
+app_billing_account = "01A46D-1B8185-99D2B1"
 
 # One application project (bnt-prod-app-xxxx). Its APIs are the ones the stage 5 components use.
 apps = {
