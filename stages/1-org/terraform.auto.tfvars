@@ -35,10 +35,9 @@ extra_billing_accounts = {
 
 # main (Adrián's account) already pays for seed, cicd and c-net-hub: it has no free slot left.
 # qa and prod network hosts stay without billing until Hervey's account is added. There is no backup
-# project: backups go to c-security, and c-logging is retired once its audit bucket can be deleted, which
-# frees one slot (ADR 0008).
+# project and no logging project: audit logs and backups go to c-security (ADR 0008). Jesús's account has
+# one free slot, for stage 4's dev application project.
 project_billing = {
-  "c-logging"     = "jesus"
   "c-security"    = "jesus"
   "dev-net-host"  = "jesus"
   "qa-net-host"   = "none"
