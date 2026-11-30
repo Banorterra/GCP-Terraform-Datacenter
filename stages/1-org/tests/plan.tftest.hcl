@@ -56,8 +56,8 @@ run "folders_and_projects" {
   }
 
   assert {
-    condition     = toset(keys(module.common_projects)) == toset(["net-hub", "logging", "security"])
-    error_message = "Common folder projects: net-hub, security and logging (until it is retired). No backup project (ADR 0008)."
+    condition     = toset(keys(module.common_projects)) == toset(["net-hub", "security"])
+    error_message = "Common folder projects: net-hub and security. No logging or backup project (ADR 0008)."
   }
 
   assert {
@@ -137,13 +137,13 @@ run "multiple_billing_accounts" {
       jesus = { id = "111111-222222-333333", currency = "MXN", budget_total = 5500, budget_project = 200 }
     }
     project_billing = {
-      "c-logging"   = "jesus"
+      "c-security"  = "jesus"
       "qa-net-host" = "none"
     }
   }
 
   assert {
-    condition     = local.project_billing_account["c-logging"] == "111111-222222-333333"
+    condition     = local.project_billing_account["c-security"] == "111111-222222-333333"
     error_message = "A project assigned to an extra billing account must use that account."
   }
 
@@ -158,12 +158,12 @@ run "multiple_billing_accounts" {
   }
 
   assert {
-    condition     = length(google_billing_budget.project) == 5 && !contains(keys(google_billing_budget.project), "qa-net-host")
+    condition     = length(google_billing_budget.project) == 4 && !contains(keys(google_billing_budget.project), "qa-net-host")
     error_message = "Only projects with billing get a project budget."
   }
 
   assert {
-    condition     = google_billing_budget.project["c-logging"].billing_account == "111111-222222-333333"
+    condition     = google_billing_budget.project["c-security"].billing_account == "111111-222222-333333"
     error_message = "A project budget must live on the account that pays for the project."
   }
 }
@@ -216,5 +216,17 @@ run "stage_access" {
   assert {
     condition     = length(google_project_iam_member.stage_access) == 2
     error_message = "Stage 1 must grant later stages only the roles listed in stage_access.tf."
+  }
+
+  assert {
+    condition = (
+      keys(google_project_iam_member.networks_instance_admin) == ["net-hub", "prod-net-host"] &&
+      alltrue([
+        for b in values(google_project_iam_member.networks_instance_admin) :
+        b.role == "roles/compute.instanceAdmin.v1" &&
+        b.member == "serviceAccount:sa-terraform-networks@dc-b-seed-0000.iam.gserviceaccount.com"
+      ])
+    )
+    error_message = "The stage 3 SA must get instanceAdmin.v1 only on net-hub and prod-net-host."
   }
 }
