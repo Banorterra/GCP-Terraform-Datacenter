@@ -16,3 +16,10 @@ locals {
 data "google_project" "this" {
   project_id = var.project_id
 }
+
+check "gke_needs_secondary_ranges" {
+  assert {
+    condition     = !var.enable_gke || (contains(var.secondary_range_names, "pods") && contains(var.secondary_range_names, "services"))
+    error_message = "enable_gke = true needs 'pods' and 'services' in var.secondary_range_names. Set them in stage 3 spoke's var.secondary_ranges for this env."
+  }
+}

@@ -30,9 +30,13 @@ resource "google_container_cluster" "app" {
     master_ipv4_cidr_block  = var.gke_master_cidr
   }
 
+  # Secondary ranges follow the repo convention: the stage 3 spoke of each env reserves two ranges
+  # named "pods" and "services" (see modules/network-spoke and the env tfvars). When enable_gke is
+  # true the caller MUST pass both names in var.secondary_range_names; a check at module entry
+  # (below) flags missing ones at plan time.
   ip_allocation_policy {
-    cluster_secondary_range_name  = var.secondary_range_names.pods
-    services_secondary_range_name = var.secondary_range_names.services
+    cluster_secondary_range_name  = "pods"
+    services_secondary_range_name = "services"
   }
 
   # Workload Identity: binds Kubernetes SAs to Google SAs via the project's identity namespace.

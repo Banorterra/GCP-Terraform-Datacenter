@@ -69,12 +69,14 @@ variable "psa_range_name" {
 }
 
 variable "secondary_range_names" {
-  description = "Map with the names of the subnet's secondary ranges: { pods = \"...\", services = \"...\" }. Only used when GKE is enabled."
-  type = object({
-    pods     = string
-    services = string
-  })
-  default = null
+  description = "Names of the subnet's secondary ranges (stage 3 spoke output secondary_range_names: list from keys(secondary_ranges)). When GKE is enabled the list must contain \"pods\" and \"services\" (convention across the repo)."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for n in var.secondary_range_names : can(regex("^[a-z][a-z0-9-]*$", n))])
+    error_message = "secondary_range_names entries must be lowercase subnet secondary range names."
+  }
 }
 
 # ---- Service agents (from stage 4 app project output app_service_agents[<app>]) ----

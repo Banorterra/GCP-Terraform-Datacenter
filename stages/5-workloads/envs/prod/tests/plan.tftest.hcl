@@ -23,7 +23,7 @@ override_data {
       host_project_id       = "bnt-prod-net-host"
       network_self_link     = "https://www.googleapis.com/compute/v1/projects/bnt-prod-net-host/global/networks/bnt-prod-spoke-vpc"
       subnet_self_link      = "https://www.googleapis.com/compute/v1/projects/bnt-prod-net-host/regions/northamerica-south1/subnetworks/bnt-prod-spoke-subnet"
-      secondary_range_names = { pods = "pods", services = "services" }
+      secondary_range_names = ["pods", "services"]
       psa_range_name        = "bnt-prod-psa"
     }
   }
