@@ -111,3 +111,9 @@ variable "project_deletion_policy" {
   type        = string
   default     = "PREVENT"
 }
+
+variable "cicd_billing" {
+  description = "Link the CI/CD project to var.billing_account. It only holds the Workload Identity pool (IAM, STS and IAM Credentials are free), so it runs without billing and frees a slot on the free-trial account (ADR 0007)."
+  type        = bool
+  default     = false
+}

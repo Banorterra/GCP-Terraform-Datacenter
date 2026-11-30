@@ -36,9 +36,10 @@ extra_billing_accounts = {
   hervey = { id = "01A46D-1B8185-99D2B1", currency = "MXN", budget_total = 5500, budget_project = 200 }
 }
 
-# main (Adrián's account) pays for seed, cicd and c-net-hub. There is no backup project and no logging
-# project: audit logs and backups go to c-security (ADR 0008). Each extra account keeps one free slot for
-# stage 4: Jesús's for the dev application project, Hervey's for the prod one.
+# main (Adrián's account) pays for seed and c-net-hub; the CI/CD project has no billing (stage 0,
+# var.cicd_billing). There is no backup project and no logging project: audit logs and backups go to
+# c-security (ADR 0008). Each account keeps one free slot for stage 4: Jesús's for the dev application
+# project, Hervey's for the prod one and main's for the qa one.
 project_billing = {
   "c-security"    = "jesus"
   "dev-net-host"  = "jesus"
