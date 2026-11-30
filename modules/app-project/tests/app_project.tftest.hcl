@@ -22,6 +22,8 @@ mock_provider "google-beta" {
   }
 }
 
+mock_provider "time" {}
+
 mock_provider "random" {
   mock_resource "random_id" {
     defaults = {
