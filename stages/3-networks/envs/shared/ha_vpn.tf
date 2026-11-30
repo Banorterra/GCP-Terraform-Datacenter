@@ -7,7 +7,10 @@
 #   tunnel 1: hub 169.254.10.5/30 <-> onprem 169.254.10.6/30
 # ASNs: hub var.cidr_plan.hub.router_asn (default 64512), onprem var.cidr_plan.onprem.router_asn (64513).
 
-data "google_secret_manager_secret_version" "vpn_psk" {
+# _version_access only calls versions.access, which secretAccessor grants. The plain
+# google_secret_manager_secret_version data source also reads the version's metadata
+# (secretmanager.versions.get), which sa-terraform-networks does not have.
+data "google_secret_manager_secret_version_access" "vpn_psk" {
   secret = local.security.secret_ids["vpn-psk-onprem"]
 }
 
@@ -72,7 +75,7 @@ resource "google_compute_vpn_tunnel" "hub" {
   vpn_gateway           = google_compute_ha_vpn_gateway.hub.id
   peer_gcp_gateway      = google_compute_ha_vpn_gateway.onprem.id
   router                = google_compute_router.hub.id
-  shared_secret         = data.google_secret_manager_secret_version.vpn_psk.secret_data
+  shared_secret         = data.google_secret_manager_secret_version_access.vpn_psk.secret_data
   vpn_gateway_interface = tonumber(each.key)
   ike_version           = 2
 }
@@ -147,7 +150,7 @@ resource "google_compute_vpn_tunnel" "onprem" {
   vpn_gateway           = google_compute_ha_vpn_gateway.onprem.id
   peer_gcp_gateway      = google_compute_ha_vpn_gateway.hub.id
   router                = google_compute_router.onprem.id
-  shared_secret         = data.google_secret_manager_secret_version.vpn_psk.secret_data
+  shared_secret         = data.google_secret_manager_secret_version_access.vpn_psk.secret_data
   vpn_gateway_interface = tonumber(each.key)
   ike_version           = 2
 }
