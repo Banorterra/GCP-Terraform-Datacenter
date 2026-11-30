@@ -4,12 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Raíces documentadas. Las etapas 4 y 5 se agregan cuando tengan código propio.
+# Raíces documentadas. Las raíces envs/<env> de las etapas 3 y 4 solo llaman a un módulo (documentado aquí);
+# la etapa 5 se agrega cuando tenga código propio.
 ROOTS=(
   stages/0-bootstrap
   stages/1-org
   stages/2-security
   stages/3-networks/envs/shared
+  modules/app-project
   modules/kms
   modules/network-spoke
 )
