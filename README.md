@@ -78,6 +78,11 @@ docs/adr/               architecture decision records
 
 - PR plans use read-only plan service accounts (`TF_PLAN_SA_*`, `stages/0-bootstrap/plan_sa.tf`). The stage service
   accounts that can change things only work from jobs on `main`.
+- A green PR plan does not prove the apply on `main` will work. The plan accounts have `roles/viewer` on the
+  organization, so they can read things the apply accounts can't. When #16 merged, its apply failed because
+  `sa-terraform-networks` only has `secretAccessor` on the VPN key, and the
+  `google_secret_manager_secret_version` data source also needs `secretmanager.versions.get`. To read a secret's
+  value, use `google_secret_manager_secret_version_access`, which only needs `secretAccessor`.
 - Stage role sets are a starting point copied from the example; tighten them in the sandbox.
 - Sandbox values: free-trial billing accounts link only 3 projects each (ADR 0007), audit logs are kept 1 day
   (locked), folders and projects can be destroyed. A real organization changes these (see each stage's README).
