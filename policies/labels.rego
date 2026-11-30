@@ -29,10 +29,28 @@ as_object(x) := x if is_object(x)
 
 as_object(x) := {} if not is_object(x)
 
+# Cloud SQL keeps its labels in settings[0].user_labels and gets no provider default_labels.
+sql_user_labels(after) := as_object(object.get(after.settings[0], "user_labels", {})) if {
+	is_array(after.settings)
+	count(after.settings) > 0
+}
+
+sql_user_labels(after) := {} if {
+	not is_array(object.get(after, "settings", null))
+}
+
+sql_user_labels(after) := {} if {
+	is_array(after.settings)
+	count(after.settings) == 0
+}
+
 # Provider default_labels show up in terraform_labels, resource labels in labels.
 effective_labels(after) := object.union(
-	as_object(object.get(after, "labels", {})),
-	as_object(object.get(after, "terraform_labels", {})),
+	object.union(
+		as_object(object.get(after, "labels", {})),
+		as_object(object.get(after, "terraform_labels", {})),
+	),
+	sql_user_labels(after),
 )
 
 deny contains msg if {
