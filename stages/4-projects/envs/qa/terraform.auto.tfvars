@@ -11,9 +11,9 @@ labels = {
   cost_center = "ti-001"
 }
 
-# TODO: no billing slot left for qa's application project. The three free-trial accounts (3 projects each)
-# pay for seed, cicd, net-hub, security and the three net-hosts, plus the dev and prod application projects.
-# null = the main account, which is full, so the qa apply fails until a slot is found.
+# null = the main account (TF_VAR_billing_account, Adrián's). It pays for seed and net-hub; its third slot
+# is free since the CI/CD project runs without billing (stage 0, var.cicd_billing). Stage 0 already gives
+# sa-terraform-projects Billing Account User on it.
 app_billing_account = null
 
 # One application project (bnt-qa-app-xxxx). Its APIs are the ones the stage 5 components use.

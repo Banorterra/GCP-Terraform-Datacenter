@@ -12,7 +12,7 @@ to the spec's stages, GitHub Actions pipeline and acceptance criteria.
 | 1-org | Applied by the pipeline (#20: read-only access for people, VPC-SC Policy Denied logs) | #23: networking APIs in `net-hub` and VM permission for the networks account |
 | 2-security | Applied by the pipeline | VPC-SC perimeter in dry-run; review its violations before enforcing (ADR 0006). #24: the networks plan account reads the VPN key |
 | 3-networks | Applied: hub and simulated on-prem (`envs/shared`), spokes (`envs/{dev,qa,prod}`, `modules/network-spoke`) | Run the Sprint 4 gate; destroy after testing |
-| 4-projects | Draft (`envs/{dev,qa,prod}`, `modules/app-project`) | Billing for the `qa` app project |
+| 4-projects | In review (`envs/{dev,qa,prod}`, `modules/app-project`): one app project per environment | Merge #31 first (CI/CD without billing frees the slot for the qa app project) |
 | 5-workloads | Scaffolding | Starts after the Sprint 4 gate |
 
 The pipeline is in use: PRs plan every touched root with read-only accounts (new roots against an empty state), and a
