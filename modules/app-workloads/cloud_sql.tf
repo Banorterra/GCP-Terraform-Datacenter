@@ -1,26 +1,10 @@
 # Cloud SQL Postgres. Private IP only (org policy sql.restrictPublicIp), CMEK, HA in prod, optional
 # cross-region replica for DR. The admin password comes from Secret Manager (stage 2 secret
 # sql-admin-pass) so it never lands in code or state as plaintext.
-
-resource "google_compute_global_address" "psa" {
-  count = var.enable_cloud_sql ? 1 : 0
-
-  project       = var.host_project_id
-  name          = "${local.name}-psa"
-  purpose       = "VPC_PEERING"
-  address_type  = "INTERNAL"
-  prefix_length = 16
-  network       = "projects/${var.host_project_id}/global/networks/${split("/", var.subnet_self_link)[length(split("/", var.subnet_self_link)) - 5]}"
-}
-
-resource "google_service_networking_connection" "psa" {
-  count = var.enable_cloud_sql ? 1 : 0
-
-  network                 = google_compute_global_address.psa[0].network
-  service                 = "servicenetworking.googleapis.com"
-  reserved_peering_ranges = [google_compute_global_address.psa[0].name]
-  deletion_policy         = "ABANDON"
-}
+#
+# PSA peering (private services access) is NOT created here: stage 3 spoke of each env already
+# reserves a range and peers it to servicenetworking (output psa_range_name). This root reuses that
+# range via allocated_ip_range on the Cloud SQL instance.
 
 # Reads the admin password from Secret Manager (stage 2 secret sql-admin-pass). Sandbox tradeoff:
 # the regular data source returns the value and Terraform writes it into the state (encrypted at rest,
@@ -59,8 +43,9 @@ resource "google_sql_database_instance" "pg" {
     }
 
     ip_configuration {
-      ipv4_enabled    = false
-      private_network = google_compute_global_address.psa[0].network
+      ipv4_enabled       = false
+      private_network    = var.network_self_link
+      allocated_ip_range = var.psa_range_name
     }
 
     maintenance_window {
@@ -79,7 +64,6 @@ resource "google_sql_database_instance" "pg" {
     }
   }
 
-  depends_on = [google_service_networking_connection.psa]
 }
 
 resource "google_sql_user" "admin" {
@@ -116,8 +100,9 @@ resource "google_sql_database_instance" "pg_replica" {
     disk_autoresize   = true
 
     ip_configuration {
-      ipv4_enabled    = false
-      private_network = google_compute_global_address.psa[0].network
+      ipv4_enabled       = false
+      private_network    = var.network_self_link
+      allocated_ip_range = var.psa_range_name
     }
 
     user_labels = merge(var.labels, { app = var.app })

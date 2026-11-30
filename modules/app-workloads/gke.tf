@@ -12,7 +12,7 @@ resource "google_container_cluster" "app" {
   project    = var.project_id
   name       = "${local.name}-gke"
   location   = var.gke_regional ? var.region : local.zone
-  network    = "projects/${var.host_project_id}/global/networks/${split("/", var.subnet_self_link)[length(split("/", var.subnet_self_link)) - 5]}"
+  network    = var.network_self_link
   subnetwork = var.subnet_self_link
 
   # Remove the default node pool so we can manage a custom one with its own size.

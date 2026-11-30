@@ -6,11 +6,10 @@
 # prod enables both with HA + DR replica.
 
 locals {
-  name           = "${var.prefix}-${var.env}-${var.app}"
-  zone           = "${var.region}-a" # single-zone resources land here
-  dr_region_eff  = var.dr_region
-  storage_key_dr = coalesce(lookup(var.cmek_keys_dr, "storage", null), var.cmek_keys.storage)
-  sql_key_dr     = coalesce(lookup(var.cmek_keys_dr, "sql", null), var.cmek_keys.sql)
+  name          = "${var.prefix}-${var.env}-${var.app}"
+  zone          = "${var.region}-a" # single-zone resources land here
+  dr_region_eff = var.dr_region
+  sql_key_dr    = coalesce(lookup(var.cmek_keys_dr, "sql", null), var.cmek_keys.sql)
 }
 
 # Read the project to know its number (for service agent emails that need the number, not the ID).

@@ -53,8 +53,18 @@ variable "host_project_id" {
   type        = string
 }
 
+variable "network_self_link" {
+  description = "Self link of the Shared VPC of this env (stage 3 spoke output network_self_link). Used by Cloud SQL for Private Service Access."
+  type        = string
+}
+
 variable "subnet_self_link" {
   description = "Self link of the primary subnet of this env (stage 3 spoke output subnet_self_link)."
+  type        = string
+}
+
+variable "psa_range_name" {
+  description = "Private Service Access range name reserved by stage 3 spoke (output psa_range_name). Cloud SQL plugs into this range; this module must NOT create its own."
   type        = string
 }
 

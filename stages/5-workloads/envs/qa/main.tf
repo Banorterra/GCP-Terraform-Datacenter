@@ -65,9 +65,11 @@ module "app" {
   labels = merge(var.labels, { env = local.env, app = each.key, managed_by = "terraform" })
 
   host_project_id       = local.network.host_project_id
+  network_self_link     = local.network.network_self_link
   subnet_self_link      = local.network.subnet_self_link
   subnet_name           = local.subnet_name
   secondary_range_names = local.network.secondary_range_names
+  psa_range_name        = local.network.psa_range_name
 
   service_agents = try(local.projects.app_service_agents[each.key], {})
 
