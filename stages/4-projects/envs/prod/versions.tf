@@ -15,5 +15,10 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.7"
     }
+    # time_sleep: waits for new service agents to reach IAM before granting them keys.
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.12"
+    }
   }
 }
