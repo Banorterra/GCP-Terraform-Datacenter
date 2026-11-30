@@ -31,7 +31,7 @@ override_data {
 }
 
 override_data {
-  target = data.google_secret_manager_secret_version.vpn_psk
+  target = data.google_secret_manager_secret_version_access.vpn_psk
   values = {
     secret_data = "mock-psk-value-at-least-32-characters-long"
   }
