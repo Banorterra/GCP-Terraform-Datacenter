@@ -38,3 +38,6 @@ in-place change.
 - Projects marked `"none"` can only enable free APIs; a stage that needs a paid API there must assign the
   project to an account first.
 - At the end, each owner closes their own billing account.
+- 2026-11-30: the CI/CD project runs without billing (stage 0, `var.cicd_billing = false`). The Workload
+  Identity pool only uses IAM, STS and IAM Credentials, which are free. This frees the main account's
+  third slot for the qa application project of stage 4.

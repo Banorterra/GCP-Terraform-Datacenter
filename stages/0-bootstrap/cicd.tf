@@ -11,8 +11,9 @@ module "cicd" {
   random_project_id = true
   org_id            = var.org_id
   folder_id         = google_folder.bootstrap.id
-  billing_account   = var.billing_account
-  labels            = merge(local.base_labels, { app = "cicd-wif" })
+  # "" leaves the project without billing: everything it runs is free (see var.cicd_billing, ADR 0007).
+  billing_account = var.cicd_billing ? var.billing_account : ""
+  labels          = merge(local.base_labels, { app = "cicd-wif" })
 
   activate_apis = [
     "iam.googleapis.com",

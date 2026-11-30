@@ -31,18 +31,20 @@ budget_project_monthly_amount = 200
 extra_billing_accounts = {
   # Jesús's free trial (personal account, MXN). 300 USD is about 5,500 MXN; 10 USD about 200 MXN.
   jesus = { id = "012B54-FF8A43-91674F", currency = "MXN", budget_total = 5500, budget_project = 200 }
+  # Hervey's free trial (MXN like the other two). Pays for the qa and prod network hosts and, in stage 4,
+  # the prod application project.
+  hervey = { id = "01A46D-1B8185-99D2B1", currency = "MXN", budget_total = 5500, budget_project = 200 }
 }
 
-# main (Adrián's account) already pays for seed, cicd and c-net-hub: it has no free slot left.
-# qa and prod network hosts stay without billing until Hervey's account is added. There is no backup
-# project: backups go to c-security, and c-logging is retired once its audit bucket can be deleted, which
-# frees one slot (ADR 0008).
+# main (Adrián's account) pays for seed and c-net-hub; the CI/CD project has no billing (stage 0,
+# var.cicd_billing). There is no backup project and no logging project: audit logs and backups go to
+# c-security (ADR 0008). Each account keeps one free slot for stage 4: Jesús's for the dev application
+# project, Hervey's for the prod one and main's for the qa one.
 project_billing = {
-  "c-logging"     = "jesus"
   "c-security"    = "jesus"
   "dev-net-host"  = "jesus"
-  "qa-net-host"   = "none"
-  "prod-net-host" = "none"
+  "qa-net-host"   = "hervey"
+  "prod-net-host" = "hervey"
 }
 
 # Read-only access for people (spec: groups only, humans read and the pipeline changes).

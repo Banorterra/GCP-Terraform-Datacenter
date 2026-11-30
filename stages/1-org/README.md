@@ -4,8 +4,7 @@ Referencia: `terraform-example-foundation/1-org`. Corre desde el pipeline como `
 prefijo de state `1-org` en el bucket de la etapa 0. No lee el estado de la etapa 0: todo llega por variables.
 
 Crea los folders `common`, `dev`, `qa` y `prod`; los proyectos `net-hub` y `security` (nombre visible
-`bnt-c-security-logs-backup`: llaves, secrets, bucket de auditoría y respaldos, ADR 0008) en `common`, más
-`logging` mientras se retira; un proyecto de red spoke (`<prefijo>-<env>-net-host`) por entorno; las políticas de
+`bnt-c-security-logs-backup`: llaves, secrets, bucket de auditoría y respaldos, ADR 0008) en `common`; un proyecto de red spoke (`<prefijo>-<env>-net-host`) por entorno; las políticas de
 organización; el sink de auditoría; las notificaciones de SCC y los presupuestos.
 
 ## Decisiones
