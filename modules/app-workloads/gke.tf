@@ -129,13 +129,10 @@ resource "google_container_node_pool" "primary" {
   }
 }
 
-# GKE node SA needs networkUser on the shared subnet.
-resource "google_compute_subnetwork_iam_member" "gke_nodes_subnet" {
-  count = var.enable_gke ? 1 : 0
-
-  project    = var.host_project_id
-  region     = var.region
-  subnetwork = var.subnet_name
-  role       = "roles/compute.networkUser"
-  member     = "serviceAccount:${google_service_account.gke_nodes[0].email}"
-}
+# No subnet IAM here: stage 4's app-project module already grants roles/compute.networkUser on this
+# subnet to the GKE service agent (service-<project_number>@container-engine-robot.iam.gserviceaccount.com)
+# when the container API is on, and container.hostServiceAgentUser on the host project. That is what
+# GCP requires for GKE in a Shared VPC (see "Setting up clusters with Shared VPC"). The per-node SA
+# above does not need subnet IAM: nodes get network access through the cluster's agent, not their own
+# identity. Granting it from here would also be denied: the stage 5 pipeline SA does not have
+# securityAdmin on the host project.

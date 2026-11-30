@@ -130,11 +130,9 @@ resource "google_compute_region_autoscaler" "mig" {
   }
 }
 
-# Grant the MIG SA networkUser on the shared subnet so VMs can boot in it.
-resource "google_compute_subnetwork_iam_member" "mig_sa_subnet" {
-  project    = var.host_project_id
-  region     = var.region
-  subnetwork = var.subnet_name
-  role       = "roles/compute.networkUser"
-  member     = "serviceAccount:${google_service_account.mig.email}"
-}
+# No subnet IAM here: stage 4's app-project module already grants roles/compute.networkUser on this
+# subnet to the Google APIs agent (<project_number>@cloudservices.gserviceaccount.com), which is what
+# creates VMs in a Shared VPC. The per-VM SA above does not need that role (it is the VM's runtime
+# identity, not the one that places it in the subnet). Granting it from here would also fail: the
+# stage 5 pipeline SA has compute.networkUser on the host project but not compute.securityAdmin, so
+# setIamPolicy on a host-project subnet is denied.

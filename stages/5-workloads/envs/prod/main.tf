@@ -47,7 +47,6 @@ locals {
     gke     = try(local.security.kms_key_ids.dr["gke"], null)
   }
 
-  subnet_name = reverse(split("/", local.network.subnet_self_link))[0]
 }
 
 module "app" {
@@ -67,7 +66,6 @@ module "app" {
   host_project_id       = local.network.host_project_id
   network_self_link     = local.network.network_self_link
   subnet_self_link      = local.network.subnet_self_link
-  subnet_name           = local.subnet_name
   secondary_range_names = local.network.secondary_range_names
   psa_range_name        = local.network.psa_range_name
 

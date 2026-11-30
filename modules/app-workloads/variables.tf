@@ -68,11 +68,6 @@ variable "psa_range_name" {
   type        = string
 }
 
-variable "subnet_name" {
-  description = "Short name of the subnet (last path segment of subnet_self_link). Needed for Shared VPC IAM."
-  type        = string
-}
-
 variable "secondary_range_names" {
   description = "Map with the names of the subnet's secondary ranges: { pods = \"...\", services = \"...\" }. Only used when GKE is enabled."
   type = object({

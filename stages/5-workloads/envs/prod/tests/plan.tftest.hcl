@@ -110,7 +110,7 @@ run "cmek_keys_resolved" {
   }
 
   assert {
-    condition     = local.subnet_name == "bnt-prod-spoke-subnet"
-    error_message = "subnet_name must be the last segment of subnet_self_link."
+    condition     = local.network.psa_range_name == "bnt-prod-psa"
+    error_message = "psa_range_name must come from stage 3 spoke."
   }
 }
