@@ -82,7 +82,8 @@ variable "secrets" {
   default = {
     # 3-networks/envs/shared reads the VPN key with a data source, so its PR plan needs it too.
     vpn-psk-onprem = { app = "hybrid-connectivity", accessors = ["networks"], plan_accessors = ["networks"] }
-    sql-admin-pass = { app = "cloud-sql", accessors = ["workloads"] }
+    # 5-workloads/envs/<env> reads the password with a data source, so its PR plan needs it too.
+    sql-admin-pass = { app = "cloud-sql", accessors = ["workloads"], plan_accessors = ["workloads"] }
   }
 
   validation {

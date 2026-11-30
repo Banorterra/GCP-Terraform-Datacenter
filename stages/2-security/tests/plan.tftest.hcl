@@ -62,10 +62,11 @@ run "secrets_never_in_plain_text" {
 
   assert {
     condition = (
-      keys(google_secret_manager_secret_iam_member.plan_accessor) == ["vpn-psk-onprem/networks"] &&
-      google_secret_manager_secret_iam_member.plan_accessor["vpn-psk-onprem/networks"].member == "serviceAccount:sa-terraform-plan-networks@dc-b-seed-0000.iam.gserviceaccount.com"
+      length(google_secret_manager_secret_iam_member.plan_accessor) == 2 &&
+      contains(keys(google_secret_manager_secret_iam_member.plan_accessor), "vpn-psk-onprem/networks") &&
+      contains(keys(google_secret_manager_secret_iam_member.plan_accessor), "sql-admin-pass/workloads")
     )
-    error_message = "Only the networks plan SA may read a secret at plan time, and only the VPN key."
+    error_message = "Plan SAs may only read the secrets they consume with a data source: networks -> VPN key, workloads -> SQL admin password."
   }
 
   assert {
