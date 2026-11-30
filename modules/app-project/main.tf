@@ -176,6 +176,9 @@ resource "google_kms_crypto_key_iam_member" "cmek" {
   crypto_key_id = each.value.key
   role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
   member        = each.value.member
+
+  # The GKE and compute agents only exist once their APIs are on; without this the first apply can race.
+  depends_on = [google_project_service.this]
 }
 
 # --- VPC Service Controls (prod) ------------------------------------------------------------------------
