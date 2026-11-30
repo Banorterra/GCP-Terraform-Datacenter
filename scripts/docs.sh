@@ -4,12 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Raíces documentadas. Las etapas 3 a 5 se agregan cuando tengan código propio.
+# Raíces documentadas. Las etapas 4 y 5 se agregan cuando tengan código propio.
 ROOTS=(
   stages/0-bootstrap
   stages/1-org
   stages/2-security
+  stages/3-networks/envs/shared
   modules/kms
+  modules/network-spoke
 )
 
 mode=inject

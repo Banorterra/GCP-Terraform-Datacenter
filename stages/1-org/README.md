@@ -110,14 +110,13 @@ Las tablas de abajo las genera `scripts/docs.sh` (terraform-docs). No las edites
 | [google_org_policy_policy.resource_locations](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/org_policy_policy) | resource |
 | [google_org_policy_policy.vm_external_ip](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/org_policy_policy) | resource |
 | [google_organization_iam_member.vpc_sc_reader](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/organization_iam_member) | resource |
+| [google_project_iam_member.networks_instance_admin](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.security_reader](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.stage_access](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_pubsub_topic.scc_findings](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/pubsub_topic) | resource |
 | [google_pubsub_topic_iam_member.scc_publisher](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/pubsub_topic_iam_member) | resource |
 | [google_scc_v2_organization_notification_config.all_findings](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/scc_v2_organization_notification_config) | resource |
 | [google_storage_bucket.audit](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket) | resource |
-| [google_storage_bucket.audit_logs](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket) | resource |
-| [google_storage_bucket_iam_member.audit_sink_writer](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket_iam_member) | resource |
 | [google_storage_bucket_iam_member.audit_sink_writer_security](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket_iam_member) | resource |
 | [google_logging_organization_settings.org](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/logging_organization_settings) | data source |
 | [google_organization.org](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/organization) | data source |
@@ -145,7 +144,7 @@ Las tablas de abajo las genera `scripts/docs.sh` (terraform-docs). No las edites
 | <a name="input_labels"></a> [labels](#input\_labels) | Common labels. Values must be lowercase letters, digits, '\_' or '-' (GCP rule): ti-001, not TI-001. | `map(string)` | `{}` | no |
 | <a name="input_parent_folder"></a> [parent\_folder](#input\_parent\_folder) | Optional numeric folder ID. Must match stage 0's parent\_folder: when non-empty the folders created here hang off that folder, otherwise off the organization root. | `string` | `""` | no |
 | <a name="input_primary_region"></a> [primary\_region](#input\_primary\_region) | Primary region. | `string` | `"northamerica-south1"` | no |
-| <a name="input_project_billing"></a> [project\_billing](#input\_project\_billing) | Which billing account each project of this stage uses, by project key (c-net-hub, c-logging,<br/>c-security, dev-net-host, qa-net-host, prod-net-host). Value: "main", an alias from<br/>var.extra\_billing\_accounts, or "none" for a project without billing (it can only use free APIs).<br/>Projects not listed use "main". | `map(string)` | `{}` | no |
+| <a name="input_project_billing"></a> [project\_billing](#input\_project\_billing) | Which billing account each project of this stage uses, by project key (c-net-hub,<br/>c-security, dev-net-host, qa-net-host, prod-net-host). Value: "main", an alias from<br/>var.extra\_billing\_accounts, or "none" for a project without billing (it can only use free APIs).<br/>Projects not listed use "main". | `map(string)` | `{}` | no |
 | <a name="input_project_deletion_policy"></a> [project\_deletion\_policy](#input\_project\_deletion\_policy) | Deletion policy for projects created here (PREVENT or DELETE). DELETE in the sandbox so terraform destroy works. | `string` | `"DELETE"` | no |
 | <a name="input_project_prefix"></a> [project\_prefix](#input\_project\_prefix) | Short company prefix used in project IDs (spec naming: <empresa>-<entorno>-<dominio>-<recurso>). Must match stage 0's project\_prefix. | `string` | `"bnt"` | no |
 | <a name="input_scc_notification_filter"></a> [scc\_notification\_filter](#input\_scc\_notification\_filter) | SCC findings filter. Default: all ACTIVE findings on create. | `string` | `"state = \"ACTIVE\""` | no |
@@ -157,7 +156,7 @@ Las tablas de abajo las genera `scripts/docs.sh` (terraform-docs). No las edites
 |------|-------------|
 | <a name="output_audit_log_bucket"></a> [audit\_log\_bucket](#output\_audit\_log\_bucket) | GCS bucket that receives the organization-level audit log sink. |
 | <a name="output_audit_log_sink_writer"></a> [audit\_log\_sink\_writer](#output\_audit\_log\_sink\_writer) | Writer identity of the organization audit sink. Grant it extra access in stages that create their own destinations. |
-| <a name="output_common_project_ids"></a> [common\_project\_ids](#output\_common\_project\_ids) | Project ID per common-folder project (net-hub, security; logging until it is retired, ADR 0008). |
+| <a name="output_common_project_ids"></a> [common\_project\_ids](#output\_common\_project\_ids) | Project ID per common-folder project (net-hub, security; ADR 0008). |
 | <a name="output_common_project_numbers"></a> [common\_project\_numbers](#output\_common\_project\_numbers) | Project number per common-folder project. Useful for IAM principals that only accept numbers. |
 | <a name="output_folder_ids"></a> [folder\_ids](#output\_folder\_ids) | Folder ID per name (common, dev, qa, prod). |
 | <a name="output_net_host_project_ids"></a> [net\_host\_project\_ids](#output\_net\_host\_project\_ids) | Network host project ID per environment (dev, qa, prod). Stage 3 enables Shared VPC on these. |
