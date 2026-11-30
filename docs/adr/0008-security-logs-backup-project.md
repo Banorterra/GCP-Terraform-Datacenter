@@ -26,7 +26,8 @@ project. The logging project is retired in two steps, because its audit bucket h
 policy and a lien on the project:
 1. The organization sink writes to a new bucket in the security project; the old bucket stays.
 2. When the old bucket's newest object is older than the retention period (1 day), the bucket and the
-   logging project are deleted, which frees a billing slot.
+   logging project are deleted, which frees a billing slot. Opened on 2026-11-29, a day after step 1 was
+   applied (2026-11-28).
 
 ## Why
 It keeps every environment's network and gives dev and prod a complete Shared VPC service project, which

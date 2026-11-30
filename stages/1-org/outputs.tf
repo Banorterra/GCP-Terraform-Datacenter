@@ -6,7 +6,7 @@ output "folder_ids" {
 }
 
 output "common_project_ids" {
-  description = "Project ID per common-folder project (net-hub, security; logging until it is retired, ADR 0008)."
+  description = "Project ID per common-folder project (net-hub, security; ADR 0008)."
   value       = { for k, p in module.common_projects : k => p.project_id }
 }
 
