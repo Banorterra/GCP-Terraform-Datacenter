@@ -24,7 +24,18 @@ locals {
   # logs and backup (DR) workloads in one project, security (ADR 0008). The old logging project was
   # retired once its locked audit bucket could be deleted.
   common_projects = {
-    net-hub = { app = "net-hub", description = "Shared VPC hub, HA VPN to on-prem, DNS.", extra_apis = [] }
+    # Stage 3 fills net-hub: the hub VPC, the simulated on-prem VPC with its VM (a second VPC here, not its
+    # own project, to save a billing slot), the HA VPN between them, Cloud DNS and the NCC hub.
+    net-hub = {
+      app         = "net-hub"
+      description = "Hub VPC, simulated on-prem VPC, HA VPN, DNS and NCC (stage 3 fills it)."
+      extra_apis = [
+        "compute.googleapis.com",
+        "dns.googleapis.com",
+        "networkconnectivity.googleapis.com",
+        "servicenetworking.googleapis.com",
+      ]
+    }
     security = {
       app         = "security"
       description = "KMS, Secret Manager (stage 2), the org audit log bucket and the backup/DR vaults (stage 5)."
