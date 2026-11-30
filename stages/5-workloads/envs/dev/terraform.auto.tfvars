@@ -1,0 +1,24 @@
+# Non-secret values for stage 5 envs/dev. CI passes org_id, billing_account, state_bucket and
+# environment (=dev) as TF_VAR_*. Dev is the cheap env: MIG + GCS only, no GKE, no Cloud SQL.
+
+project_prefix = "bnt"
+
+labels = {
+  owner       = "equipo6"
+  cost_center = "ti-001"
+}
+
+apps = {
+  app = {
+    mig_machine_type = "e2-micro"
+    mig_min_replicas = 1
+    mig_max_replicas = 1
+
+    enable_gke       = false
+    enable_cloud_sql = false
+
+    storage_buckets = {
+      data = { versioning = true, lifecycle_age_days = 7 }
+    }
+  }
+}

@@ -1,0 +1,141 @@
+# Private GKE cluster + separate node pool. Spec requires: private nodes, Workload Identity, Binary
+# Authorization, CMEK on nodes.
+#   - Regional in prod (var.gke_regional = true), zonal in qa.
+#   - Shielded nodes on by default.
+#   - Dataplane V2 (eBPF) for network policy.
+#   - Nodes use the same Shared VPC subnet + the secondary ranges set in stage 3 spoke for pods/services.
+
+resource "google_container_cluster" "app" {
+  count    = var.enable_gke ? 1 : 0
+  provider = google-beta
+
+  project    = var.project_id
+  name       = "${local.name}-gke"
+  location   = var.gke_regional ? var.region : local.zone
+  network    = "projects/${var.host_project_id}/global/networks/${split("/", var.subnet_self_link)[length(split("/", var.subnet_self_link)) - 5]}"
+  subnetwork = var.subnet_self_link
+
+  # Remove the default node pool so we can manage a custom one with its own size.
+  remove_default_node_pool = true
+  initial_node_count       = 1
+  deletion_protection      = false
+
+  release_channel {
+    channel = var.gke_release_channel
+  }
+
+  private_cluster_config {
+    enable_private_nodes    = true
+    enable_private_endpoint = false # keep public endpoint for sandbox kubectl; harden before prod cutover
+    master_ipv4_cidr_block  = var.gke_master_cidr
+  }
+
+  ip_allocation_policy {
+    cluster_secondary_range_name  = var.secondary_range_names.pods
+    services_secondary_range_name = var.secondary_range_names.services
+  }
+
+  # Workload Identity: binds Kubernetes SAs to Google SAs via the project's identity namespace.
+  workload_identity_config {
+    workload_pool = "${data.google_project.this.project_id}.svc.id.goog"
+  }
+
+  binary_authorization {
+    evaluation_mode = "PROJECT_SINGLETON_POLICY_ENFORCE"
+  }
+
+  database_encryption {
+    state    = "ENCRYPTED"
+    key_name = var.cmek_keys.gke
+  }
+
+  datapath_provider = "ADVANCED_DATAPATH"
+
+  resource_labels = merge(var.labels, { app = var.app })
+
+  # Private cluster CIDR is managed inline; omitting removes drift noise.
+  lifecycle {
+    ignore_changes = [node_config]
+  }
+}
+
+resource "google_service_account" "gke_nodes" {
+  count = var.enable_gke ? 1 : 0
+
+  project      = var.project_id
+  account_id   = "${substr(var.app, 0, 10)}-gke-sa"
+  display_name = "GKE node SA for ${var.app} in ${var.env}. Managed by Terraform."
+}
+
+# Node-level roles follow least privilege: pull from AR, write logs/metrics, read Secret Manager.
+resource "google_project_iam_member" "gke_nodes_roles" {
+  for_each = var.enable_gke ? toset([
+    "roles/logging.logWriter",
+    "roles/monitoring.metricWriter",
+    "roles/monitoring.viewer",
+    "roles/stackdriver.resourceMetadata.writer",
+    "roles/artifactregistry.reader",
+  ]) : []
+
+  project = var.project_id
+  role    = each.value
+  member  = "serviceAccount:${google_service_account.gke_nodes[0].email}"
+}
+
+resource "google_container_node_pool" "primary" {
+  count    = var.enable_gke ? 1 : 0
+  provider = google-beta
+
+  project  = var.project_id
+  name     = "${local.name}-np"
+  cluster  = google_container_cluster.app[0].name
+  location = google_container_cluster.app[0].location
+
+  autoscaling {
+    min_node_count = var.gke_min_nodes
+    max_node_count = var.gke_max_nodes
+  }
+
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
+
+  node_config {
+    machine_type    = var.gke_machine_type
+    image_type      = "COS_CONTAINERD"
+    service_account = google_service_account.gke_nodes[0].email
+    oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
+    disk_size_gb    = 50
+    disk_type       = "pd-balanced"
+
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
+    }
+
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+
+    labels = merge(var.labels, { app = var.app })
+    tags   = ["gke-node", "allow-iap-ssh"]
+  }
+
+  # Grow one node at a time, never let a cluster go below max-1.
+  upgrade_settings {
+    max_surge       = 1
+    max_unavailable = 0
+  }
+}
+
+# GKE node SA needs networkUser on the shared subnet.
+resource "google_compute_subnetwork_iam_member" "gke_nodes_subnet" {
+  count = var.enable_gke ? 1 : 0
+
+  project    = var.host_project_id
+  region     = var.region
+  subnetwork = var.subnet_name
+  role       = "roles/compute.networkUser"
+  member     = "serviceAccount:${google_service_account.gke_nodes[0].email}"
+}

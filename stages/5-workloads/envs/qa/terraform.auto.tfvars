@@ -1,0 +1,33 @@
+# Non-secret values for stage 5 envs/qa. CI passes org_id, billing_account, state_bucket and
+# environment (=qa) as TF_VAR_*. qa: MIG + GCS + GKE zonal + Cloud SQL single-zone (no HA).
+
+project_prefix = "bnt"
+
+labels = {
+  owner       = "equipo6"
+  cost_center = "ti-001"
+}
+
+apps = {
+  app = {
+    mig_machine_type = "e2-small"
+    mig_min_replicas = 1
+    mig_max_replicas = 2
+
+    enable_gke       = true
+    gke_regional     = false # zonal in qa
+    gke_machine_type = "e2-standard-2"
+    gke_min_nodes    = 1
+    gke_max_nodes    = 2
+    gke_master_cidr  = "172.16.0.16/28"
+
+    enable_cloud_sql = true
+    sql_ha           = false # no HA in qa
+    sql_tier         = "db-f1-micro"
+    sql_disk_size_gb = 10
+
+    storage_buckets = {
+      data = { versioning = true, lifecycle_age_days = 30 }
+    }
+  }
+}
