@@ -62,7 +62,7 @@ locals {
     gke            = "serviceAccount:service-${local.number}@container-engine-robot.iam.gserviceaccount.com"
     compute_system = "serviceAccount:service-${local.number}@compute-system.iam.gserviceaccount.com"
     storage        = "serviceAccount:${data.google_storage_project_service_account.this.email_address}"
-    sql            = local.sql_enabled ? "serviceAccount:${google_project_service_identity.sql[0].email}" : null
+    sql            = local.sql_enabled ? "serviceAccount:${time_sleep.sql_agent[0].triggers["email"]}" : null
   }
 
   # Who may use the shared subnet: the Google APIs agent (MIG, instance templates) and the GKE agent.
@@ -150,6 +150,19 @@ resource "google_project_service_identity" "sql" {
   service = "sqladmin.googleapis.com"
 
   depends_on = [google_project_service.this]
+}
+
+# The API answers with the agent's email before IAM knows the account (eventual consistency), so a grant
+# made right away fails with "Service account ... does not exist". Depending on the resource is not enough:
+# Terraform waits for the API call, not for IAM. Reading the email from the sleep's triggers makes every
+# grant to this agent wait for it.
+resource "time_sleep" "sql_agent" {
+  count = local.sql_enabled ? 1 : 0
+
+  create_duration = "60s"
+  triggers = {
+    email = google_project_service_identity.sql[0].email
+  }
 }
 
 locals {
