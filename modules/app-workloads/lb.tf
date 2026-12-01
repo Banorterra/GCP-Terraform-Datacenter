@@ -4,7 +4,7 @@
 
 module "armor" {
   source = "../cloud-armor"
-  count  = var.enable_lb ? 1 : 0
+  count  = var.enable_lb && var.enable_armor ? 1 : 0
 
   project_id            = var.project_id
   name                  = "${local.name}-armor"
@@ -21,7 +21,7 @@ module "lb" {
   backend_groups  = [google_compute_region_instance_group_manager.mig.instance_group]
   port_name       = "http" # named_port of the MIG
   health_check_id = google_compute_health_check.mig.id
-  security_policy = module.armor[0].policy_id
+  security_policy = try(module.armor[0].policy_id, null)
   domains         = var.lb_domains
   labels          = merge(var.labels, { app = var.app })
 }

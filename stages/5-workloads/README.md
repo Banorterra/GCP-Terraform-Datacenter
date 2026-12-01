@@ -17,11 +17,15 @@ Para cada entrada de `var.apps`:
 | GKE privado + node pool | | `enable_gke` | regional HA | zonal | — |
 | Cloud SQL Postgres private IP + CMEK | | `enable_cloud_sql` | HA + replica DR | single-zone | — |
 | Memorystore for Redis, IP privada (PSA) + CMEK | | `enable_redis` | STANDARD_HA | BASIC | — |
-| Load balancer externo HTTP(S) + Cloud Armor | | `enable_lb` | ✓ | ✓ | ✓ |
+| Load balancer externo HTTP(S) | | `enable_lb` | ✓ | ✓ | ✓ |
+| Cloud Armor en el load balancer | | `enable_armor` | ✓ | ✓ | — |
 | Cloud Run con Direct VPC egress | | `enable_cloud_run` | ✓ | ✓ | ✓ |
 | Filestore BASIC_HDD 1 TiB (NFS), IP privada (PSA) | | `enable_filestore` | ✓ | — | — |
 
-El load balancer es la única entrada pública: las VMs del MIG no tienen IP externa. Cada petición pasa por la
+Dev no tiene Cloud Armor: su proyecto está en la cuenta de facturación 012B54, que tiene cuota 0 de reglas de
+Cloud Armor (`SECURITY_POLICY_RULES`), así que ahí el load balancer funciona sin política.
+
+El load balancer es la única entrada pública: las VMs del MIG no tienen IP externa. En qa y prod cada petición pasa por la
 política de Cloud Armor (`modules/cloud-armor`: un límite de 300 peticiones por minuto por IP que responde 429)
 antes de llegar al MIG. Las reglas OWASP del módulo (SQL injection, XSS, LFI, RFI, RCE, escáneres, que responden 403)
 están apagadas: son "reglas avanzadas" y los proyectos de nuestras cuentas de facturación tienen cuota 0 de ese tipo

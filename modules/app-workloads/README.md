@@ -25,6 +25,7 @@ Uses CMEK keys from stage 2 (`kms_key_ids.{primary,dr}.{storage,sql,gke}`).
 | `sql_create_dr_replica` | `false` | Cross-region read replica in `dr_region` |
 | `enable_redis` | `false` | Memorystore for Redis (`redis_ha` = STANDARD_HA) |
 | `enable_lb` | `false` | External load balancer + Cloud Armor in front of the MIG (`lb_domains` adds HTTPS) |
+| `enable_armor` | `true` | Cloud Armor policy on the load balancer; off where the project has a Cloud Armor quota of 0 (SECURITY_POLICY_RULES) |
 | `enable_filestore` | `false` | Filestore BASIC_HDD (`filestore_capacity_gb`, 1024 minimum) |
 | `enable_cloud_run` | `false` | Cloud Run service with Direct VPC egress (`cloud_run_image`, `cloud_run_invokers`) |
 

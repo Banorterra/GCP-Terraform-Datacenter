@@ -108,6 +108,7 @@ module "app" {
 
   enable_lb                   = each.value.enable_lb
   lb_domains                  = each.value.lb_domains
+  enable_armor                = each.value.enable_armor
   armor_rate_limit_per_minute = each.value.armor_rate_limit_per_minute
 }
 
