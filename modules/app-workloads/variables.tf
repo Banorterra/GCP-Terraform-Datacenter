@@ -260,6 +260,16 @@ variable "lb_domains" {
   default     = []
 }
 
+variable "enable_armor" {
+  description = <<-EOT
+    Attach a Cloud Armor policy to the load balancer (only with enable_lb). Turn it off where the project has no
+    Cloud Armor quota: projects on some billing accounts get SECURITY_POLICY_RULES = 0 and the policy cannot be
+    created at all. Without it the load balancer still works, just without rate limiting.
+  EOT
+  type        = bool
+  default     = true
+}
+
 variable "armor_owasp_rules" {
   description = <<-EOT
     Cloud Armor preconfigured WAF rules (OWASP CRS), e.g. ["sqli-v33-stable", "xss-v33-stable"]. Empty by default:

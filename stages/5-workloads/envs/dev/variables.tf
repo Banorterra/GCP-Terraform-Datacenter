@@ -56,6 +56,7 @@ variable "apps" {
     # External load balancer + Cloud Armor
     enable_lb                   = optional(bool, false)
     lb_domains                  = optional(list(string), [])
+    enable_armor                = optional(bool, true)
     armor_rate_limit_per_minute = optional(number, 300)
 
     # Cloud Storage

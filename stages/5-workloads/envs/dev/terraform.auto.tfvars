@@ -21,7 +21,10 @@ apps = {
     enable_cloud_run   = true
     cloud_run_invokers = ["group:gcp-organization-admins@banorterra.com", "group:grp-devops@banorterra.com"]
 
-    enable_lb = true # external HTTP load balancer + Cloud Armor in front of the MIG (HTTP only: no domain yet)
+    enable_lb = true # external HTTP load balancer in front of the MIG (HTTP only: no domain yet)
+    # No Cloud Armor in dev: dev-app is on the billing account 012B54, whose projects get a Cloud Armor quota of 0
+    # (SECURITY_POLICY_RULES). Only prod (billing account 01A46D) has the policy.
+    enable_armor = false
 
     storage_buckets = {
       data = { versioning = true, lifecycle_age_days = 7 }
