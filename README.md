@@ -4,16 +4,19 @@ Terraform repository for the GCP "datacenter" (landing zone) described in the pr
 It adapts Google's [terraform-example-foundation](https://github.com/terraform-google-modules/terraform-example-foundation)
 to the spec's stages, GitHub Actions pipeline and acceptance criteria.
 
-## Status (2026-11-27)
+## Status (2026-12-01)
 
 | Stage | State | Open work |
 |---|---|---|
-| 0-bootstrap | Applied (by hand, once) | Secure tags for the firewall need `roles/resourcemanager.tagAdmin` for a stage account (team decision) |
-| 1-org | Applied by the pipeline (#20: read-only access for people, VPC-SC Policy Denied logs) | #23: networking APIs in `net-hub` and VM permission for the networks account |
-| 2-security | Applied by the pipeline | VPC-SC perimeter in dry-run; review its violations before enforcing (ADR 0006). #24: the networks plan account reads the VPN key |
-| 3-networks | Applied: hub and simulated on-prem (`envs/shared`), spokes (`envs/{dev,qa,prod}`, `modules/network-spoke`) | Run the Sprint 4 gate; destroy after testing |
-| 4-projects | In review (`envs/{dev,qa,prod}`, `modules/app-project`): one app project per environment | Merge #31 first (CI/CD without billing frees the slot for the qa app project) |
-| 5-workloads | Scaffolding | Starts after the Sprint 4 gate |
+| 0-bootstrap | Applied (by hand, once). The CI/CD project has no billing (#31) | Secure tags for the firewall need `roles/resourcemanager.tagAdmin` for a stage account (team decision) |
+| 1-org | Applied by the pipeline: read-only access for people, networking APIs in `net-hub`, `c-logging` retired into the security project (ADR 0008) | — |
+| 2-security | Applied by the pipeline. Plan accounts read the VPN key and the Cloud SQL password | VPC-SC perimeter still in dry-run (`vpc_sc_enforce = false`); review its violations before enforcing (ADR 0006) |
+| 3-networks | Applied: hub and simulated on-prem (`envs/shared`, HA VPN, NCC, DNS), spokes (`envs/{dev,qa,prod}`, `modules/network-spoke`) | `envs/shared` is the most expensive root (HA VPN billed hourly); destroy it when not testing |
+| 4-projects | Applied: one app project per environment (`envs/{dev,qa,prod}`, `modules/app-project`) | — |
+| 5-workloads | Applied: MIG, GKE, Cloud SQL, GCS, Memorystore, Cloud Run, Filestore, external LB (`modules/app-workloads`, `load-balancer`, `cloud-armor`). Cloud Armor in prod only (dev/qa quota is 0) | See "Pendientes conocidos" in `stages/5-workloads/README.md`: internal LB, nightly dev/qa shutdown, DR drill in us-south1, Backup and DR (ADR 0010) |
+
+Environments are torn down with `destroy.yml` (stages 5-4-3 per environment) after testing; dev was destroyed on
+2026-12-01.
 
 The pipeline is in use: PRs plan every touched root with read-only accounts (new roots against an empty state), and a
 merge to `main` applies stage by stage in series, each root after its environment's reviewers approve the saved plan.
@@ -21,7 +24,7 @@ merge to `main` applies stage by stage in series, each root after its environmen
 ## Layout
 
 ```
-modules/                reusable modules (see modules/README.md): kms; network-spoke; app-project
+modules/                reusable modules (see modules/README.md): kms; network-spoke; app-project; app-workloads; load-balancer; cloud-armor
 stages/_shared/         boilerplate copied into every root by scripts/sync-boilerplate.sh
 stages/0-bootstrap/     seed + CI/CD projects, state bucket, stage service accounts, Workload Identity (manual, once)
 stages/1-org/           folders, org policies, logging, SCC, budgets
