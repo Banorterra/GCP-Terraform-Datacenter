@@ -310,6 +310,25 @@ jobs:
       - name: Fetch the approved destroy plan
         run: gcloud storage cp "$PLAN_OBJECT" tfplan
 
+      - name: Remove the private services access peering
+        if: matrix.stage == '3-networks'
+        run: |
+          # Cloud SQL and Memorystore keep the private services access connection busy for a while after
+          # they are deleted, so Google refuses to delete it. The connection has deletion_policy ABANDON
+          # (Terraform only drops it from the state), so this step removes its VPC peering here. Then the
+          # reserved range and the VPC can be deleted and nothing is left behind.
+          terraform show -json \
+            | jq -r '.. | objects | select(.mode? == "managed" and .type? == "google_compute_network") | .values | "\(.project) \(.name)"' \
+            | while read -r project network; do
+                peerings="$(gcloud compute networks peerings list --project "$project" --network "$network" --format='value(peerings.name)' | tr ';' '\n')"
+                if grep -qx 'servicenetworking-googleapis-com' <<<"$peerings"; then
+                  echo "Deleting peering servicenetworking-googleapis-com of ${network} (${project})"
+                  gcloud compute networks peerings delete servicenetworking-googleapis-com --project "$project" --network "$network" --quiet
+                else
+                  echo "No private services access peering on ${network} (${project})"
+                fi
+              done
+
       - name: terraform apply (the saved destroy plan, nothing else)
         run: terraform apply -input=false -no-color -lock-timeout=5m tfplan
 

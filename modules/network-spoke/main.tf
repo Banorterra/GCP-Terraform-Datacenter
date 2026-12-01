@@ -71,6 +71,11 @@ resource "google_service_networking_connection" "psa" {
   network                 = google_compute_network.this.id
   service                 = "servicenetworking.googleapis.com"
   reserved_peering_ranges = [google_compute_global_address.psa[0].name]
+
+  # Cloud SQL and Memorystore keep the connection busy for a while after they are deleted, and Google
+  # refuses to delete it. ABANDON only drops it from the state; destroy.yml then removes its VPC peering
+  # with gcloud before this stage is destroyed, so nothing is left in GCP.
+  deletion_policy = "ABANDON"
 }
 
 # ---- Outbound Internet (VMs have no external IPs: org policy) ----
