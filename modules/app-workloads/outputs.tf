@@ -73,3 +73,8 @@ output "armor_policy_name" {
   description = "Cloud Armor policy name (null when disabled)."
   value       = try(module.armor[0].policy_name, null)
 }
+
+output "redis_host" {
+  description = "Private IP of the Memorystore instance (null when disabled)."
+  value       = try(google_redis_instance.app[0].host, null)
+}

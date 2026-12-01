@@ -16,6 +16,7 @@ Para cada entrada de `var.apps`:
 | Cloud Storage con CMEK + versioning + lifecycle | ✓ | `storage_buckets` | `data` + `backups` | `data` | `data` |
 | GKE privado + node pool | | `enable_gke` | regional HA | zonal | — |
 | Cloud SQL Postgres private IP + CMEK | | `enable_cloud_sql` | HA + replica DR | single-zone | — |
+| Memorystore for Redis, IP privada (PSA) | | `enable_redis` | STANDARD_HA | BASIC | — |
 | Load balancer externo HTTP(S) + Cloud Armor | | `enable_lb` | ✓ | ✓ | ✓ |
 
 El load balancer es la única entrada pública: las VMs del MIG no tienen IP externa. Cada petición pasa por la
@@ -31,7 +32,7 @@ curl -i http://<ip>/                       # 200: responde una VM del MIG
 curl -i "http://<ip>/?id=1'%20OR%20'1'='1"   # 403: Cloud Armor bloquea la SQL injection
 ```
 
-El spec también pide **ILB, Filestore, Memorystore y Backup-DR**: no están todavía (follow-ups).
+El spec también pide **ILB, Filestore y Backup-DR**: no están todavía (follow-ups).
 
 ## Decisiones
 
@@ -95,7 +96,8 @@ terraform test     # mock_provider, no toca GCP
 ## Pendientes conocidos
 
 - **Internal Load Balancer** para servicios GKE internos — PR aparte.
-- **Filestore + Memorystore** — PR aparte.
+- **Filestore** — PR aparte.
+- **CMEK en Memorystore**: requiere dar la llave al agente de Redis en la etapa 4.
 - **Backup and DR Service** — el provider soporta parcial (unos recursos en beta). PR aparte con investigación.
 - **Cloud SQL password_wo + ephemeral**: cuando el provider lo exponga, cambiar `data` → `ephemeral` en `modules/app-workloads/cloud_sql.tf`.
 - **Apagar dev/qa fuera de horario** — spec lo pide. Candidate: GitHub Actions scheduled que dispare `destroy.yml` nocturno.

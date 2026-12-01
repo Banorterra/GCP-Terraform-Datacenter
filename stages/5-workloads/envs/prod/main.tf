@@ -95,6 +95,10 @@ module "app" {
 
   storage_buckets = each.value.storage_buckets
 
+  enable_redis    = each.value.enable_redis
+  redis_ha        = each.value.redis_ha
+  redis_memory_gb = each.value.redis_memory_gb
+
   enable_lb                   = each.value.enable_lb
   lb_domains                  = each.value.lb_domains
   armor_rate_limit_per_minute = each.value.armor_rate_limit_per_minute

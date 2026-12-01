@@ -51,3 +51,8 @@ output "armor_policies" {
   description = "Cloud Armor policy name per app (null when disabled)."
   value       = { for k, m in module.app : k => m.armor_policy_name }
 }
+
+output "redis_hosts" {
+  description = "Private IP of the Memorystore instance per app (null when disabled)."
+  value       = { for k, m in module.app : k => m.redis_host }
+}

@@ -265,3 +265,23 @@ variable "armor_rate_limit_per_minute" {
   type        = number
   default     = 300
 }
+
+# ---- Memorystore for Redis (optional) ----
+
+variable "enable_redis" {
+  description = "Create a Memorystore for Redis instance with a private IP (PSA range of stage 3)."
+  type        = bool
+  default     = false
+}
+
+variable "redis_ha" {
+  description = "STANDARD_HA (replica in another zone + automatic failover) instead of BASIC (one node)."
+  type        = bool
+  default     = false
+}
+
+variable "redis_memory_gb" {
+  description = "Memory of the Redis instance in GB (1 is the minimum)."
+  type        = number
+  default     = 1
+}

@@ -39,6 +39,11 @@ variable "apps" {
     sql_create_dr_replica   = optional(bool, false)
     sql_deletion_protection = optional(bool, false)
 
+    # Memorystore for Redis
+    enable_redis    = optional(bool, false)
+    redis_ha        = optional(bool, false)
+    redis_memory_gb = optional(number, 1)
+
     # External load balancer + Cloud Armor
     enable_lb                   = optional(bool, false)
     lb_domains                  = optional(list(string), [])
