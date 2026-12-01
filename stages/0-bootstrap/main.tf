@@ -73,6 +73,12 @@ module "seed_bootstrap" {
     "essentialcontacts.googleapis.com",
     "orgpolicy.googleapis.com", # Org Policy v2 API (stage 1); stage SAs use the seed project for quota
     "cloudasset.googleapis.com",
+    # Some APIs check that they are on in the caller's project too (the seed, home of the stage SAs), not only in
+    # the project of the resource: Cloud SQL failed with "Cloud SQL Admin API has not been used in project ...".
+    "sqladmin.googleapis.com",
+    "redis.googleapis.com",
+    "file.googleapis.com",
+    "run.googleapis.com",
   ]
 
   sa_org_iam_permissions = []
