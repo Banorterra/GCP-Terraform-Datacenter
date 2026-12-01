@@ -29,6 +29,10 @@ apps = {
     enable_redis = true  # Memorystore for Redis, private IP from the PSA range
     redis_ha     = false # BASIC: one node
 
+    # Cloud Run with Direct VPC egress; scales to zero, so it costs nothing while idle.
+    enable_cloud_run   = true
+    cloud_run_invokers = ["group:gcp-organization-admins@banorterra.com", "group:grp-devops@banorterra.com"]
+
     enable_lb = true # external HTTP load balancer + Cloud Armor in front of the MIG (HTTP only: no domain yet)
 
     storage_buckets = {

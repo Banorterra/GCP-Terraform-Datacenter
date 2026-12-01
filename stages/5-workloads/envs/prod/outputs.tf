@@ -56,3 +56,13 @@ output "redis_hosts" {
   description = "Private IP of the Memorystore instance per app (null when disabled)."
   value       = { for k, m in module.app : k => m.redis_host }
 }
+
+output "filestore_ips" {
+  description = "Private IP of the Filestore instance per app (null when disabled). Mount <ip>:/share from a VM of the MIG."
+  value       = { for k, m in module.app : k => m.filestore_ip }
+}
+
+output "cloud_run_urls" {
+  description = "Cloud Run URL per app (null when disabled). Call it with an identity token."
+  value       = { for k, m in module.app : k => m.cloud_run_url }
+}

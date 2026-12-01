@@ -3,7 +3,8 @@
 # AWS analogy: a member account of AWS Organizations that gets a subnet shared with it through RAM. The
 # network (VPC, subnet, routes, firewall) stays in the host project of stage 3; this project only places
 # resources in that subnet. Here we create the project, attach it to the host, and give each service
-# account the access it needs: the stage 5 pipeline, the Google service agents (GKE, Cloud SQL, Storage)
+# account the access it needs: the stage 5 pipeline, the Google service agents (GKE, Cloud SQL, Memorystore,
+# Cloud Run, Storage)
 # and the people's groups (read only).
 
 resource "random_id" "suffix" {
@@ -17,8 +18,17 @@ locals {
 
   apis = toset(distinct(concat(["compute.googleapis.com"], var.apis)))
 
-  gke_enabled = contains(local.apis, "container.googleapis.com")
-  sql_enabled = contains(local.apis, "sqladmin.googleapis.com")
+  gke_enabled   = contains(local.apis, "container.googleapis.com")
+  sql_enabled   = contains(local.apis, "sqladmin.googleapis.com")
+  redis_enabled = contains(local.apis, "redis.googleapis.com")
+  run_enabled   = contains(local.apis, "run.googleapis.com")
+
+  # Service agents that only exist once someone asks for them (google_project_service_identity below).
+  identity_services = merge(
+    local.sql_enabled ? { sql = "sqladmin.googleapis.com" } : {},
+    local.redis_enabled ? { redis = "redis.googleapis.com" } : {},
+    local.run_enabled ? { run = "run.googleapis.com" } : {},
+  )
 
   # projects/<p>/regions/<r>/subnetworks/<name> at the end of the self link.
   subnet_parts = regex("projects/(?P<project>[^/]+)/regions/(?P<region>[^/]+)/subnetworks/(?P<name>[^/]+)$", var.subnet_self_link)
@@ -62,13 +72,17 @@ locals {
     gke            = "serviceAccount:service-${local.number}@container-engine-robot.iam.gserviceaccount.com"
     compute_system = "serviceAccount:service-${local.number}@compute-system.iam.gserviceaccount.com"
     storage        = "serviceAccount:${data.google_storage_project_service_account.this.email_address}"
-    sql            = local.sql_enabled ? "serviceAccount:${time_sleep.sql_agent[0].triggers["email"]}" : null
+    sql            = local.sql_enabled ? "serviceAccount:${time_sleep.agent["sql"].triggers["email"]}" : null
+    redis          = local.redis_enabled ? "serviceAccount:${time_sleep.agent["redis"].triggers["email"]}" : null
+    run            = local.run_enabled ? "serviceAccount:${time_sleep.agent["run"].triggers["email"]}" : null
   }
 
-  # Who may use the shared subnet: the Google APIs agent (MIG, instance templates) and the GKE agent.
+  # Who may use the shared subnet: the Google APIs agent (MIG, instance templates), the GKE agent and the
+  # Cloud Run agent (Direct VPC egress puts the Cloud Run instances in the subnet).
   subnet_users = merge(
     { cloudservices = local.agents.cloudservices },
     local.gke_enabled ? { gke = local.agents.gke } : {},
+    local.run_enabled ? { run = local.agents.run } : {},
   )
 }
 
@@ -142,12 +156,12 @@ data "google_storage_project_service_account" "this" {
   depends_on = [google_project_service.this]
 }
 
-resource "google_project_service_identity" "sql" {
+resource "google_project_service_identity" "agent" {
   provider = google-beta
-  count    = local.sql_enabled ? 1 : 0
+  for_each = local.identity_services
 
   project = google_project.this.project_id
-  service = "sqladmin.googleapis.com"
+  service = each.value
 
   depends_on = [google_project_service.this]
 }
@@ -156,21 +170,36 @@ resource "google_project_service_identity" "sql" {
 # made right away fails with "Service account ... does not exist". Depending on the resource is not enough:
 # Terraform waits for the API call, not for IAM. Reading the email from the sleep's triggers makes every
 # grant to this agent wait for it.
-resource "time_sleep" "sql_agent" {
-  count = local.sql_enabled ? 1 : 0
+resource "time_sleep" "agent" {
+  for_each = local.identity_services
 
   create_duration = "60s"
   triggers = {
-    email = google_project_service_identity.sql[0].email
+    email = google_project_service_identity.agent[each.key].email
   }
+}
+
+# The Cloud SQL agent used to have its own resources; keep the existing ones instead of recreating them.
+moved {
+  from = google_project_service_identity.sql[0]
+  to   = google_project_service_identity.agent["sql"]
+}
+
+moved {
+  from = time_sleep.sql_agent[0]
+  to   = time_sleep.agent["sql"]
 }
 
 locals {
   # Purpose of a key => the agents that encrypt with it. GKE needs the compute agent too (node disks).
+  # The "sql" key is the key of the databases: Cloud SQL and Memorystore (Redis) both use it.
   purpose_agents = {
     storage = [local.agents.storage]
-    sql     = local.sql_enabled ? [local.agents.sql] : []
-    gke     = local.gke_enabled ? [local.agents.gke, local.agents.compute_system] : []
+    sql = concat(
+      local.sql_enabled ? [local.agents.sql] : [],
+      local.redis_enabled ? [local.agents.redis] : [],
+    )
+    gke = local.gke_enabled ? [local.agents.gke, local.agents.compute_system] : []
   }
 
   # "<purpose>/<key index>/<agent index>" => { key, member }. Indexes, not values, so the keys are known at plan.

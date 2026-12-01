@@ -78,3 +78,13 @@ output "redis_host" {
   description = "Private IP of the Memorystore instance (null when disabled)."
   value       = try(google_redis_instance.app[0].host, null)
 }
+
+output "filestore_ip" {
+  description = "Private IP of the Filestore instance (null when disabled). Mount <ip>:/share."
+  value       = try(google_filestore_instance.app[0].networks[0].ip_addresses[0], null)
+}
+
+output "cloud_run_url" {
+  description = "URL of the Cloud Run service (null when disabled). Needs an identity token."
+  value       = try(google_cloud_run_v2_service.app[0].uri, null)
+}

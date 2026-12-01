@@ -6,12 +6,16 @@ One application (service) project, attached to the Shared VPC of its environment
   keeps a deleted project ID reserved for 30 days, so without the suffix the stage could not be destroyed and
   created again the same week.
 - Its APIs, attached as a Shared VPC service project of the host project of stage 3.
-- `roles/compute.networkUser` on the subnet for the Google APIs agent and the GKE agent, and on the host project
+- `roles/compute.networkUser` on the subnet for the Google APIs agent, the GKE agent and the Cloud Run agent
+  (Direct VPC egress), and on the host project
   for the stage 5 account (Cloud SQL, Filestore and Memorystore with private IP attach to the VPC, not a subnet).
 - GKE in a Shared VPC: its agent gets Host Service Agent User (and, by default, Security Admin for the health check
   firewall rules) in the host project.
 - The stage 5 account (`sa-terraform-workloads`) gets only the roles its components need, in this project.
-- CMEK: each service agent can use the stage 2 key of its purpose (storage, sql, gke).
+- CMEK: each service agent can use the stage 2 key of its purpose (storage, sql, gke). The `sql` key is the key of
+  the databases: the Cloud SQL agent and the Memorystore agent both get it.
+- The Cloud SQL, Memorystore and Cloud Run agents are created with `google_project_service_identity` and a 60 s
+  wait (`time_sleep`), because IAM takes a moment to know a new agent.
 - prod: the project joins the VPC-SC perimeter (dry-run, and enforced too when stage 2 enforces it).
 
 AWS analogy: a workload account of AWS Organizations that receives a subnet shared through RAM from the network

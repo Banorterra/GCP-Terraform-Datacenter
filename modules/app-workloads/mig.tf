@@ -44,7 +44,7 @@ resource "google_compute_instance_template" "mig" {
     #!/bin/bash
     set -eu
     apt-get update -y
-    apt-get install -y python3 dnsutils iputils-ping
+    apt-get install -y python3 dnsutils iputils-ping nfs-common # nfs-common: mount Filestore
     cat >/etc/systemd/system/${var.app}.service <<SVC
     [Unit]
     Description=${var.app} responder

@@ -19,5 +19,5 @@ before pinning, and record the choice in an ADR.
 | `kms` | **Hecho** (`modules/kms`, propio: key ring + llaves + IAM; usado por la etapa 2) |
 | `observability` | Example foundation log sinks + monitoring resources |
 | `load-balancer`, `cloud-armor` | **Hecho** (`modules/load-balancer` y `modules/cloud-armor`, propios: LB externo global HTTP(S) + política WAF OWASP con rate limit; usados por `modules/app-workloads` en la etapa 5) |
-| `backup-dr` | Probably custom: check provider support for Backup and DR first |
+| `backup-dr` | Mejora futura (ADR 0010): hoy los respaldos son los automáticos de Cloud SQL, la réplica DR y el versioning de los buckets |
 | `vpc-sc` | Example foundation VPC-SC code, trimmed to the spec's perimeter |

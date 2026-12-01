@@ -44,6 +44,15 @@ variable "apps" {
     redis_ha        = optional(bool, false)
     redis_memory_gb = optional(number, 1)
 
+    # Filestore (NFS)
+    enable_filestore      = optional(bool, false)
+    filestore_capacity_gb = optional(number, 1024)
+
+    # Cloud Run
+    enable_cloud_run   = optional(bool, false)
+    cloud_run_image    = optional(string, "us-docker.pkg.dev/cloudrun/container/hello")
+    cloud_run_invokers = optional(list(string), [])
+
     # External load balancer + Cloud Armor
     enable_lb                   = optional(bool, false)
     lb_domains                  = optional(list(string), [])

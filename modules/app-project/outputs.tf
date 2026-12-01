@@ -9,6 +9,6 @@ output "project_number" {
 }
 
 output "service_agents" {
-  description = "Google service agents of the project (members, serviceAccount:...), by name. sql is null when Cloud SQL is off."
+  description = "Google service agents of the project (members, serviceAccount:...), by name. sql, redis and run are null when their API is off."
   value       = local.agents
 }

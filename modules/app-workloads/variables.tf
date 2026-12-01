@@ -260,6 +260,16 @@ variable "lb_domains" {
   default     = []
 }
 
+variable "armor_owasp_rules" {
+  description = <<-EOT
+    Cloud Armor preconfigured WAF rules (OWASP CRS), e.g. ["sqli-v33-stable", "xss-v33-stable"]. Empty by default:
+    they are "advanced rules", and the projects of the team's billing accounts have a quota of 0
+    (SECURITY_POLICY_ADVANCED_RULES_PER_SECURITY_POLICY), so the policy fails to create with any of them.
+  EOT
+  type        = list(string)
+  default     = []
+}
+
 variable "armor_rate_limit_per_minute" {
   description = "Requests per minute per client IP before Cloud Armor answers 429. null turns the rate limit off."
   type        = number
@@ -284,4 +294,45 @@ variable "redis_memory_gb" {
   description = "Memory of the Redis instance in GB (1 is the minimum)."
   type        = number
   default     = 1
+}
+
+variable "enable_filestore" {
+  description = "Create a Filestore instance (BASIC_HDD, NFS) with a private IP from the PSA range."
+  type        = bool
+  default     = false
+}
+
+variable "filestore_capacity_gb" {
+  description = "Size of the Filestore share in GB. BASIC_HDD starts at 1024."
+  type        = number
+  default     = 1024
+
+  validation {
+    condition     = var.filestore_capacity_gb >= 1024
+    error_message = "BASIC_HDD needs at least 1024 GB."
+  }
+}
+
+variable "enable_cloud_run" {
+  description = "Create a Cloud Run service with Direct VPC egress to the subnet of the environment."
+  type        = bool
+  default     = false
+}
+
+variable "cloud_run_image" {
+  description = "Container image of the Cloud Run service."
+  type        = string
+  default     = "us-docker.pkg.dev/cloudrun/container/hello"
+}
+
+variable "cloud_run_max_instances" {
+  description = "Maximum number of Cloud Run instances (it scales to zero when idle)."
+  type        = number
+  default     = 2
+}
+
+variable "cloud_run_invokers" {
+  description = "Members that may call the Cloud Run service (group:..., user:...). allUsers is blocked by org policy."
+  type        = list(string)
+  default     = []
 }

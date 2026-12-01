@@ -24,6 +24,7 @@ apps = {
       "storage.googleapis.com",             # Cloud Storage
       "file.googleapis.com",                # Filestore
       "redis.googleapis.com",               # Memorystore
+      "run.googleapis.com",                 # Cloud Run
       "backupdr.googleapis.com",            # Backup and DR Service
       "binaryauthorization.googleapis.com", # Binary Authorization for GKE
       "cloudkms.googleapis.com",            # CMEK

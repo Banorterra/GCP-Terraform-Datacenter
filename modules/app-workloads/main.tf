@@ -10,6 +10,10 @@ locals {
   zone          = "${var.region}-a" # single-zone resources land here
   dr_region_eff = var.dr_region
   sql_key_dr    = coalesce(lookup(var.cmek_keys_dr, "sql", null), var.cmek_keys.sql)
+
+  # Resource names (projects/<host>/...) from the self links: Filestore and Cloud Run in a Shared VPC want these.
+  network_path = regex("projects/.+$", var.network_self_link)
+  subnet_path  = regex("projects/.+$", var.subnet_self_link)
 }
 
 # Read the project to know its number (for service agent emails that need the number, not the ID).

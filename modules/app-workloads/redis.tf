@@ -2,8 +2,9 @@
 #   - connect_mode PRIVATE_SERVICE_ACCESS: takes its IP from the PSA range that the stage 3 spoke already
 #     reserved and peered (the same range as Cloud SQL), so no new peering is created here.
 #   - BASIC (one node) in qa; STANDARD_HA in prod (a standby replica in another zone with automatic failover).
-#   - AUTH and in-transit encryption (TLS) on. Encryption at rest is Google-managed: CMEK would need a KMS grant
-#     to the Redis service agent in stage 4 (follow-up).
+#   - AUTH and in-transit encryption (TLS) on.
+#   - Encryption at rest with CMEK: the "sql" key of stage 2 (the databases key, same region as the instance).
+#     Stage 4 lets the Memorystore service agent use it; without that grant the create fails.
 
 resource "google_redis_instance" "app" {
   count = var.enable_redis ? 1 : 0
@@ -22,6 +23,7 @@ resource "google_redis_instance" "app" {
 
   auth_enabled            = true
   transit_encryption_mode = "SERVER_AUTHENTICATION"
+  customer_managed_key    = var.cmek_keys.sql
 
   labels = merge(var.labels, { app = var.app })
 }
