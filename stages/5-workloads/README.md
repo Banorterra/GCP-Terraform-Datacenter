@@ -22,8 +22,11 @@ Para cada entrada de `var.apps`:
 | Filestore BASIC_HDD 1 TiB (NFS), IP privada (PSA) | | `enable_filestore` | ✓ | — | — |
 
 El load balancer es la única entrada pública: las VMs del MIG no tienen IP externa. Cada petición pasa por la
-política de Cloud Armor (`modules/cloud-armor`: reglas OWASP de SQL injection, XSS, LFI, RFI, RCE y escáneres que
-responden 403, y un límite de 300 peticiones por minuto por IP que responde 429) antes de llegar al MIG. Sin
+política de Cloud Armor (`modules/cloud-armor`: un límite de 300 peticiones por minuto por IP que responde 429)
+antes de llegar al MIG. Las reglas OWASP del módulo (SQL injection, XSS, LFI, RFI, RCE, escáneres, que responden 403)
+están apagadas: son "reglas avanzadas" y los proyectos de nuestras cuentas de facturación tienen cuota 0 de ese tipo
+(`SECURITY_POLICY_ADVANCED_RULES_PER_SECURITY_POLICY`), así que la política no se crea con ellas. Se prenden con
+`armor_owasp_rules` en una cuenta que tenga esa cuota. Sin
 dominio escucha HTTP en el puerto 80 de su IP; con `lb_domains` agrega HTTPS con certificado administrado por
 Google y el 80 redirige a HTTPS.
 
@@ -31,7 +34,8 @@ Para probarlo después del apply (output `lb_urls`; el LB tarda unos minutos en 
 
 ```bash
 curl -i http://<ip>/                       # 200: responde una VM del MIG
-curl -i "http://<ip>/?id=1'%20OR%20'1'='1"   # 403: Cloud Armor bloquea la SQL injection
+# 429: pasando de 300 peticiones en un minuto, Cloud Armor contesta 429 a esta IP
+for i in $(seq 400); do curl -s -o /dev/null -w "%{http_code}\n" http://<ip>/; done | sort | uniq -c
 ```
 
 Cloud Run corre la imagen de ejemplo `hello` de Google y escala a cero, así que no cuesta mientras nadie lo llama.

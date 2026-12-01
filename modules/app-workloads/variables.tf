@@ -260,6 +260,16 @@ variable "lb_domains" {
   default     = []
 }
 
+variable "armor_owasp_rules" {
+  description = <<-EOT
+    Cloud Armor preconfigured WAF rules (OWASP CRS), e.g. ["sqli-v33-stable", "xss-v33-stable"]. Empty by default:
+    they are "advanced rules", and the projects of the team's billing accounts have a quota of 0
+    (SECURITY_POLICY_ADVANCED_RULES_PER_SECURITY_POLICY), so the policy fails to create with any of them.
+  EOT
+  type        = list(string)
+  default     = []
+}
+
 variable "armor_rate_limit_per_minute" {
   description = "Requests per minute per client IP before Cloud Armor answers 429. null turns the rate limit off."
   type        = number

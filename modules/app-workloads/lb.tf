@@ -1,6 +1,6 @@
 # External HTTP(S) load balancer with Cloud Armor in front of the MIG (optional, var.enable_lb). The MIG keeps
 # internal IPs only: the public entry point is the load balancer's global IP, and every request goes through the
-# Cloud Armor WAF (OWASP rules + rate limit) before it reaches a VM.
+# Cloud Armor policy (rate limit per IP, and the OWASP WAF rules when the quota allows them) before it reaches a VM.
 
 module "armor" {
   source = "../cloud-armor"
@@ -9,6 +9,7 @@ module "armor" {
   project_id            = var.project_id
   name                  = "${local.name}-armor"
   rate_limit_per_minute = var.armor_rate_limit_per_minute
+  owasp_rules           = var.armor_owasp_rules
 }
 
 module "lb" {
