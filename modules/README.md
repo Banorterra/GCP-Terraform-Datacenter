@@ -18,5 +18,6 @@ before pinning, and record the choice in an ADR.
 | `storage` | terraform-google-modules/cloud-storage |
 | `kms` | **Hecho** (`modules/kms`, propio: key ring + llaves + IAM; usado por la etapa 2) |
 | `observability` | Example foundation log sinks + monitoring resources |
+| `load-balancer`, `cloud-armor` | **Hecho** (`modules/load-balancer` y `modules/cloud-armor`, propios: LB externo global HTTP(S) + política WAF OWASP con rate limit; usados por `modules/app-workloads` en la etapa 5) |
 | `backup-dr` | Probably custom: check provider support for Backup and DR first |
 | `vpc-sc` | Example foundation VPC-SC code, trimmed to the spec's perimeter |

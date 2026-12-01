@@ -123,7 +123,7 @@ resource "google_container_node_pool" "primary" {
     }
 
     labels = merge(var.labels, { app = var.app })
-    tags   = ["gke-node", "allow-iap-ssh"]
+    tags   = ["gke-node", "ssh"] # "ssh" matches the spoke IAP firewall rule
   }
 
   # Grow one node at a time, never let a cluster go below max-1.

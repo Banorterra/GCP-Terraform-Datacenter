@@ -28,6 +28,11 @@ apps = {
     sql_create_dr_replica   = true  # async read replica in us-south1
     sql_deletion_protection = false # sandbox: destroy.yml must be able to delete it
 
+    enable_redis = true # Memorystore for Redis, private IP from the PSA range
+    redis_ha     = true # STANDARD_HA: standby replica in another zone, automatic failover
+
+    enable_lb = true # external HTTP load balancer + Cloud Armor in front of the MIG (HTTP only: no domain yet)
+
     storage_buckets = {
       data    = { versioning = true, lifecycle_age_days = 90 }
       backups = { versioning = true, lifecycle_age_days = 365 }

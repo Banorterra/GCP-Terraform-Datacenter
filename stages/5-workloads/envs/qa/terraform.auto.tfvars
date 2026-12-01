@@ -26,6 +26,11 @@ apps = {
     sql_tier         = "db-f1-micro"
     sql_disk_size_gb = 10
 
+    enable_redis = true  # Memorystore for Redis, private IP from the PSA range
+    redis_ha     = false # BASIC: one node
+
+    enable_lb = true # external HTTP load balancer + Cloud Armor in front of the MIG (HTTP only: no domain yet)
+
     storage_buckets = {
       data = { versioning = true, lifecycle_age_days = 30 }
     }

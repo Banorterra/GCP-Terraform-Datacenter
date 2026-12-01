@@ -245,3 +245,43 @@ variable "storage_buckets" {
     data = {}
   }
 }
+
+# ---- External load balancer + Cloud Armor (optional) ----
+
+variable "enable_lb" {
+  description = "Create the external HTTP(S) load balancer with Cloud Armor in front of the MIG."
+  type        = bool
+  default     = false
+}
+
+variable "lb_domains" {
+  description = "Domains for the managed TLS certificate. Empty = HTTP only (port 80) on the load balancer IP."
+  type        = list(string)
+  default     = []
+}
+
+variable "armor_rate_limit_per_minute" {
+  description = "Requests per minute per client IP before Cloud Armor answers 429. null turns the rate limit off."
+  type        = number
+  default     = 300
+}
+
+# ---- Memorystore for Redis (optional) ----
+
+variable "enable_redis" {
+  description = "Create a Memorystore for Redis instance with a private IP (PSA range of stage 3)."
+  type        = bool
+  default     = false
+}
+
+variable "redis_ha" {
+  description = "STANDARD_HA (replica in another zone + automatic failover) instead of BASIC (one node)."
+  type        = bool
+  default     = false
+}
+
+variable "redis_memory_gb" {
+  description = "Memory of the Redis instance in GB (1 is the minimum)."
+  type        = number
+  default     = 1
+}

@@ -16,9 +16,23 @@ Para cada entrada de `var.apps`:
 | Cloud Storage con CMEK + versioning + lifecycle | ✓ | `storage_buckets` | `data` + `backups` | `data` | `data` |
 | GKE privado + node pool | | `enable_gke` | regional HA | zonal | — |
 | Cloud SQL Postgres private IP + CMEK | | `enable_cloud_sql` | HA + replica DR | single-zone | — |
+| Memorystore for Redis, IP privada (PSA) | | `enable_redis` | STANDARD_HA | BASIC | — |
+| Load balancer externo HTTP(S) + Cloud Armor | | `enable_lb` | ✓ | ✓ | ✓ |
 
-El spec también pide **ELB HTTPS + Cloud Armor, ILB, Filestore, Memorystore y Backup-DR** — no están
-en este PR (follow-ups).
+El load balancer es la única entrada pública: las VMs del MIG no tienen IP externa. Cada petición pasa por la
+política de Cloud Armor (`modules/cloud-armor`: reglas OWASP de SQL injection, XSS, LFI, RFI, RCE y escáneres que
+responden 403, y un límite de 300 peticiones por minuto por IP que responde 429) antes de llegar al MIG. Sin
+dominio escucha HTTP en el puerto 80 de su IP; con `lb_domains` agrega HTTPS con certificado administrado por
+Google y el 80 redirige a HTTPS.
+
+Para probarlo después del apply (output `lb_urls`; el LB tarda unos minutos en propagarse):
+
+```bash
+curl -i http://<ip>/                       # 200: responde una VM del MIG
+curl -i "http://<ip>/?id=1'%20OR%20'1'='1"   # 403: Cloud Armor bloquea la SQL injection
+```
+
+El spec también pide **ILB, Filestore y Backup-DR**: no están todavía (follow-ups).
 
 ## Decisiones
 
@@ -27,7 +41,7 @@ en este PR (follow-ups).
 | Módulo umbrella | Un `modules/app-workloads` con toggles | Evita duplicar config entre envs; mismo patrón que `modules/app-project` |
 | Recursos nativos (no CFT wrapper) | `google_container_cluster`, `google_sql_database_instance`, etc. directos | Control fino para sandbox económico; los wrappers CFT agregan mucho por default |
 | GKE regional solo en prod | HA cuesta ~3× | Spec: HA solo en prod |
-| Cloud SQL `password` via data source | En vez de `password_wo` + ephemeral | El provider `google ~> 6.0` aún no expone `google_secret_manager_secret_version` como ephemeral resource; cuando lo haga, swap trivial (comentado en `cloud_sql.tf`). Mientras tanto el password queda en state cifrado |
+| Cloud SQL `password` via data source `google_secret_manager_secret_version_access` (solo pide `versions.access`, que da `secretAccessor`) | En vez de `password_wo` + ephemeral | El provider `google ~> 6.0` aún no expone `google_secret_manager_secret_version` como ephemeral resource; cuando lo haga, swap trivial (comentado en `cloud_sql.tf`). Mientras tanto el password queda en state cifrado |
 | Dataplane V2 (eBPF) en GKE | `ADVANCED_DATAPATH` | NetworkPolicy + mejor observabilidad |
 | Binary Authorization | `PROJECT_SINGLETON_POLICY_ENFORCE` | Spec: GKE con Binary Auth |
 | Shielded VM en MIG y GKE | secure_boot + vTPM + integrity | Org policy `compute.requireShieldedVm` + spec |
@@ -81,9 +95,9 @@ terraform test     # mock_provider, no toca GCP
 
 ## Pendientes conocidos
 
-- **External HTTPS LB + Cloud Armor** (OWASP rules) — el spec lo pide; PR aparte.
 - **Internal Load Balancer** para servicios GKE internos — PR aparte.
-- **Filestore + Memorystore** — PR aparte.
+- **Filestore** — PR aparte.
+- **CMEK en Memorystore**: requiere dar la llave al agente de Redis en la etapa 4.
 - **Backup and DR Service** — el provider soporta parcial (unos recursos en beta). PR aparte con investigación.
 - **Cloud SQL password_wo + ephemeral**: cuando el provider lo exponga, cambiar `data` → `ephemeral` en `modules/app-workloads/cloud_sql.tf`.
 - **Apagar dev/qa fuera de horario** — spec lo pide. Candidate: GitHub Actions scheduled que dispare `destroy.yml` nocturno.

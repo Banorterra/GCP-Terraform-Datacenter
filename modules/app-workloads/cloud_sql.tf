@@ -10,7 +10,12 @@
 # the regular data source returns the value and Terraform writes it into the state (encrypted at rest,
 # bucket is private). Not acceptable for prod: swap to an ephemeral + write-only attr once the google
 # provider exposes secret_manager_secret_version as an ephemeral resource (planned per upstream).
-data "google_secret_manager_secret_version" "sql_pass" {
+#
+# _version_access only calls versions.access, which secretAccessor grants. The plain
+# google_secret_manager_secret_version data source also reads the version's metadata
+# (secretmanager.versions.get), which sa-terraform-workloads does not have. Same fix as the VPN key in
+# stage 3 shared.
+data "google_secret_manager_secret_version_access" "sql_pass" {
   count  = var.enable_cloud_sql && var.sql_admin_password_secret != null ? 1 : 0
   secret = var.sql_admin_password_secret
 }
@@ -72,7 +77,7 @@ resource "google_sql_user" "admin" {
   project         = var.project_id
   instance        = google_sql_database_instance.pg[0].name
   name            = "appadmin"
-  password        = data.google_secret_manager_secret_version.sql_pass[0].secret_data
+  password        = data.google_secret_manager_secret_version_access.sql_pass[0].secret_data
   deletion_policy = "ABANDON"
 }
 

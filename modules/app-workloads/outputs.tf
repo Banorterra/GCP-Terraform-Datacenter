@@ -58,3 +58,23 @@ output "bucket_names" {
   description = "Bucket name by short key."
   value       = { for k, b in google_storage_bucket.app : k => b.name }
 }
+
+output "lb_ip_address" {
+  description = "Public IP of the external load balancer (null when disabled)."
+  value       = try(module.lb[0].ip_address, null)
+}
+
+output "lb_url" {
+  description = "URL to test the external load balancer (null when disabled)."
+  value       = try(module.lb[0].url, null)
+}
+
+output "armor_policy_name" {
+  description = "Cloud Armor policy name (null when disabled)."
+  value       = try(module.armor[0].policy_name, null)
+}
+
+output "redis_host" {
+  description = "Private IP of the Memorystore instance (null when disabled)."
+  value       = try(google_redis_instance.app[0].host, null)
+}

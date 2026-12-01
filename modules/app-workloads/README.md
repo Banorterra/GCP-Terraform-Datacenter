@@ -4,6 +4,8 @@ All the runtime resources of one application for one environment:
 - **MIG** (always on): regional Managed Instance Group with Shielded VM, autoscaling, autohealing, dedicated SA, IAP-SSH tag.
 - **Cloud Storage** (always on): buckets with CMEK, versioning, lifecycle rules.
 - **GKE** (optional): private cluster + custom node pool, Workload Identity, Binary Authorization, Dataplane V2, CMEK on nodes. Regional in prod, zonal in qa.
+- **External HTTP(S) load balancer + Cloud Armor** (optional, `enable_lb`): global external Application Load Balancer in front of the MIG (`modules/load-balancer`) with a Cloud Armor WAF policy (`modules/cloud-armor`: OWASP rules + rate limit per IP). HTTP on the load balancer IP; HTTPS with a managed certificate when `lb_domains` is set.
+- **Memorystore for Redis** (optional, `enable_redis`): private IP from the stage 3 PSA range, AUTH and TLS in transit. BASIC in qa, STANDARD_HA (standby replica + automatic failover) in prod.
 - **Cloud SQL Postgres** (optional): private IP (Private Service Access), CMEK, HA in prod, optional cross-region read replica. Admin password read from Secret Manager with an ephemeral + write-only attr so it never lands in state.
 
 Lives in its application service project (stage 4 output `app_project_ids[<app>]`).
@@ -19,6 +21,8 @@ Uses CMEK keys from stage 2 (`kms_key_ids.{primary,dr}.{storage,sql,gke}`).
 | `enable_cloud_sql` | `false` | Private Cloud SQL + PSA peering |
 | `sql_ha` | `false` | REGIONAL (HA) vs ZONAL Cloud SQL |
 | `sql_create_dr_replica` | `false` | Cross-region read replica in `dr_region` |
+| `enable_redis` | `false` | Memorystore for Redis (`redis_ha` = STANDARD_HA) |
+| `enable_lb` | `false` | External load balancer + Cloud Armor in front of the MIG (`lb_domains` adds HTTPS) |
 
 Typical envs:
 - **dev**: toggles all off → MIG + GCS only. Cheap.
@@ -27,7 +31,7 @@ Typical envs:
 
 ## Not here (follow-ups)
 
-- External HTTPS Load Balancer with Cloud Armor (`modules/https-lb`).
 - Internal Load Balancer for GKE services.
-- Filestore, Memorystore.
+- Filestore.
+- CMEK for Memorystore (needs a KMS grant to the Redis service agent in stage 4).
 - Backup and DR Service (needs beta resources; separate PR).

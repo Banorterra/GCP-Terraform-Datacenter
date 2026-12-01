@@ -7,7 +7,9 @@ resource "google_compute_instance_template" "mig" {
   name_prefix  = "${local.name}-mig-"
   machine_type = var.mig_machine_type
   region       = var.region
-  tags         = ["app", "allow-iap-ssh"]
+  # Network tags must match the spoke firewall (modules/network-spoke): "ssh" opens 22 from IAP and
+  # "allow-onprem" opens ICMP and 80/443 from on-prem, so the Sprint 4 gate (ping/curl from on-prem) works.
+  tags = ["app", "ssh", "allow-onprem"]
 
   disk {
     source_image = var.mig_image
