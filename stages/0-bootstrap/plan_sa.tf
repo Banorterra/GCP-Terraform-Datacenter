@@ -68,3 +68,22 @@ resource "google_storage_bucket_iam_member" "plan_state_read" {
     ])
   }
 }
+
+# Memorystore for Redis with AUTH on: on every refresh the provider reads the AUTH string
+# (redis.instances.getAuthString), and no predefined read-only role includes that permission
+# (roles/redis.viewer leaves it out on purpose). Without it the stage 5 PR plan fails with a 403.
+# A one-permission custom role at the organization, granted only to the workloads plan SA.
+# This adds no new exposure: that SA already reads the stage 5 state, which stores the AUTH string.
+resource "google_organization_iam_custom_role" "plan_redis_auth" {
+  org_id      = var.org_id
+  role_id     = "terraformPlanRedisAuth"
+  title       = "Terraform plan: read Redis AUTH string"
+  description = "Lets the read-only stage 5 plan identity refresh Memorystore instances with AUTH on. Managed by Terraform."
+  permissions = ["redis.instances.getAuthString"]
+}
+
+resource "google_organization_iam_member" "plan_workloads_redis_auth" {
+  org_id = var.org_id
+  role   = google_organization_iam_custom_role.plan_redis_auth.name
+  member = "serviceAccount:${google_service_account.plan["workloads"].email}"
+}
