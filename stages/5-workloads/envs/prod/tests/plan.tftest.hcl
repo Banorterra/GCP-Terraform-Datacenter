@@ -56,7 +56,7 @@ variables {
       enable_cloud_sql        = true
       sql_ha                  = true
       sql_create_dr_replica   = true
-      sql_deletion_protection = true
+      sql_deletion_protection = false
       storage_buckets         = { data = {} }
     }
   }
@@ -91,8 +91,8 @@ run "apps_shape" {
   }
 
   assert {
-    condition     = var.apps["app"].sql_deletion_protection == true
-    error_message = "prod Cloud SQL must have deletion_protection = true."
+    condition     = var.apps["app"].sql_deletion_protection == false
+    error_message = "prod Cloud SQL must stay destroyable (deletion_protection = false) so destroy.yml can remove it."
   }
 }
 

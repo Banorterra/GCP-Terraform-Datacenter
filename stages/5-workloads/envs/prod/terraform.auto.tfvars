@@ -19,14 +19,14 @@ apps = {
     gke_machine_type = "e2-standard-2"
     gke_min_nodes    = 1
     gke_max_nodes    = 3
-    gke_master_cidr  = "172.16.0.32/28"
+    gke_master_cidr  = "10.40.0.32/28" # 10.40.0.0/24 = GKE control planes, outside on-prem 172.16.0.0/16
 
     enable_cloud_sql        = true
     sql_ha                  = true # REGIONAL -> synchronous replica in another zone
     sql_tier                = "db-custom-2-7680"
     sql_disk_size_gb        = 20
-    sql_create_dr_replica   = true # async read replica in us-south1
-    sql_deletion_protection = true
+    sql_create_dr_replica   = true  # async read replica in us-south1
+    sql_deletion_protection = false # sandbox: destroy.yml must be able to delete it
 
     storage_buckets = {
       data    = { versioning = true, lifecycle_age_days = 90 }

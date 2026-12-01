@@ -178,9 +178,9 @@ variable "gke_max_nodes" {
 }
 
 variable "gke_master_cidr" {
-  description = "Control-plane CIDR (/28). Must not overlap any other VPC CIDR."
+  description = "Control-plane CIDR (/28). Must not overlap any VPC CIDR nor on-prem (172.16.0.0/16). The plan reserves 10.40.0.0/24 for GKE control planes: dev .0/28, qa .16/28, prod .32/28."
   type        = string
-  default     = "172.16.0.0/28"
+  default     = "10.40.0.0/28"
 }
 
 # ---- Cloud SQL (optional) ----

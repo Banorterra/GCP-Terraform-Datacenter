@@ -19,7 +19,7 @@ apps = {
     gke_machine_type = "e2-standard-2"
     gke_min_nodes    = 1
     gke_max_nodes    = 2
-    gke_master_cidr  = "172.16.0.16/28"
+    gke_master_cidr  = "10.40.0.16/28" # 10.40.0.0/24 = GKE control planes, outside on-prem 172.16.0.0/16
 
     enable_cloud_sql = true
     sql_ha           = false # no HA in qa

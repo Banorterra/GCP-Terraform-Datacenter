@@ -29,7 +29,7 @@ variable "apps" {
     gke_machine_type = optional(string, "e2-standard-2")
     gke_min_nodes    = optional(number, 1)
     gke_max_nodes    = optional(number, 3)
-    gke_master_cidr  = optional(string, "172.16.0.0/28")
+    gke_master_cidr  = optional(string, "10.40.0.0/28")
 
     # Cloud SQL
     enable_cloud_sql        = optional(bool, false)
