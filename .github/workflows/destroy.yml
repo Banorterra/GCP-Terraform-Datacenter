@@ -242,6 +242,9 @@ jobs:
 
   collect:
     needs: plan
+    # always(): guard is usually skipped (nothing depends on what is destroyed), and a skipped job
+    # upstream would otherwise skip this job and the destroy job too.
+    if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.collect.outputs.matrix }}
@@ -264,7 +267,7 @@ jobs:
 
   destroy:
     needs: collect
-    if: needs.collect.outputs.any == 'true'
+    if: always() && needs.collect.result == 'success' && needs.collect.outputs.any == 'true'
     runs-on: ubuntu-latest
     environment: ${{ matrix.gh_env }}
     permissions:
