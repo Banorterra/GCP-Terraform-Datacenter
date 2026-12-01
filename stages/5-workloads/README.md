@@ -41,7 +41,7 @@ El spec también pide **ILB, Filestore y Backup-DR**: no están todavía (follow
 | Módulo umbrella | Un `modules/app-workloads` con toggles | Evita duplicar config entre envs; mismo patrón que `modules/app-project` |
 | Recursos nativos (no CFT wrapper) | `google_container_cluster`, `google_sql_database_instance`, etc. directos | Control fino para sandbox económico; los wrappers CFT agregan mucho por default |
 | GKE regional solo en prod | HA cuesta ~3× | Spec: HA solo en prod |
-| Cloud SQL `password` via data source | En vez de `password_wo` + ephemeral | El provider `google ~> 6.0` aún no expone `google_secret_manager_secret_version` como ephemeral resource; cuando lo haga, swap trivial (comentado en `cloud_sql.tf`). Mientras tanto el password queda en state cifrado |
+| Cloud SQL `password` via data source `google_secret_manager_secret_version_access` (solo pide `versions.access`, que da `secretAccessor`) | En vez de `password_wo` + ephemeral | El provider `google ~> 6.0` aún no expone `google_secret_manager_secret_version` como ephemeral resource; cuando lo haga, swap trivial (comentado en `cloud_sql.tf`). Mientras tanto el password queda en state cifrado |
 | Dataplane V2 (eBPF) en GKE | `ADVANCED_DATAPATH` | NetworkPolicy + mejor observabilidad |
 | Binary Authorization | `PROJECT_SINGLETON_POLICY_ENFORCE` | Spec: GKE con Binary Auth |
 | Shielded VM en MIG y GKE | secure_boot + vTPM + integrity | Org policy `compute.requireShieldedVm` + spec |
