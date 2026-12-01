@@ -1,17 +1,90 @@
 # Stage 5: workloads
 
-Reference: `terraform-example-foundation/5-app-infra` only deploys one sample Compute Engine instance,
-so this stage is mostly new code. One root per environment, state prefix `5-workloads/<env>`, runs as `sa-terraform-workloads`.
+Workloads que corren código para cada aplicación de cada entorno. Un root por `envs/{dev,qa,prod}/`,
+prefijo de state `5-workloads/<env>`, corre como `sa-terraform-workloads`.
 
-## Creates (from the spec's component table)
-- GKE: private nodes, regional in prod, Workload Identity, Binary Authorization.
-- Compute Engine MIG: hardened images, Shielded VM, autoscaling and autohealing.
-- Cloud SQL: private IP, HA in prod, CMEK, replica in the DR region.
-- Cloud Storage (CMEK, versioning, lifecycle rules), Filestore, Memorystore.
-- External HTTPS load balancer with managed certificates and Cloud Armor (OWASP rules); internal load balancer for internal services.
-- Backup and DR Service: daily policy, 30-day retention, DR region us-south1 (Dallas).
+Los 3 roots usan el mismo `main.tf` que invoca `modules/app-workloads` por app. Las diferencias por
+entorno viven en `terraform.auto.tfvars` (toggles y tamaños), no en el código.
 
-## Notes
-- Check Backup and DR resource coverage in the pinned `google` provider before choosing a module; it may need a small custom module.
-- Dev and qa should be switched off outside working hours (cost control in the spec).
-- Acceptance: the DR drill restores Cloud SQL and a GKE workload in the DR region within the 4 h RTO.
+## Qué crea (este PR)
+
+Para cada entrada de `var.apps`:
+
+| Pieza | Siempre | Toggle | Prod | QA | Dev |
+|---|---|---|---|---|---|
+| MIG regional + autoscaler + health check | ✓ | — | 2-4 `e2-small` | 1-2 `e2-small` | 1 `e2-micro` |
+| Cloud Storage con CMEK + versioning + lifecycle | ✓ | `storage_buckets` | `data` + `backups` | `data` | `data` |
+| GKE privado + node pool | | `enable_gke` | regional HA | zonal | — |
+| Cloud SQL Postgres private IP + CMEK | | `enable_cloud_sql` | HA + replica DR | single-zone | — |
+
+El spec también pide **ELB HTTPS + Cloud Armor, ILB, Filestore, Memorystore y Backup-DR** — no están
+en este PR (follow-ups).
+
+## Decisiones
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Módulo umbrella | Un `modules/app-workloads` con toggles | Evita duplicar config entre envs; mismo patrón que `modules/app-project` |
+| Recursos nativos (no CFT wrapper) | `google_container_cluster`, `google_sql_database_instance`, etc. directos | Control fino para sandbox económico; los wrappers CFT agregan mucho por default |
+| GKE regional solo en prod | HA cuesta ~3× | Spec: HA solo en prod |
+| Cloud SQL `password` via data source | En vez de `password_wo` + ephemeral | El provider `google ~> 6.0` aún no expone `google_secret_manager_secret_version` como ephemeral resource; cuando lo haga, swap trivial (comentado en `cloud_sql.tf`). Mientras tanto el password queda en state cifrado |
+| Dataplane V2 (eBPF) en GKE | `ADVANCED_DATAPATH` | NetworkPolicy + mejor observabilidad |
+| Binary Authorization | `PROJECT_SINGLETON_POLICY_ENFORCE` | Spec: GKE con Binary Auth |
+| Shielded VM en MIG y GKE | secure_boot + vTPM + integrity | Org policy `compute.requireShieldedVm` + spec |
+| Sin IPs externas | Ninguna VM/clúster expone external IP | Org policy `compute.vmExternalIpAccess` |
+
+## Costo (aprox, mensual por env)
+
+| Env | Componentes | USD/mes aprox |
+|---|---|---|
+| dev | 1 `e2-micro` MIG + 1 bucket | ~$7 |
+| qa | 1-2 `e2-small` MIG + GKE zonal 1-2 nodes + Cloud SQL `f1-micro` + 1 bucket | ~$200 |
+| prod | 2-4 `e2-small` MIG + GKE regional 1-3 nodes + Cloud SQL HA `db-custom-2-7680` + replica DR + 2 buckets | ~$500 |
+
+Total aproximado con los 3 envs encendidos: **~$700/mes**. Para parar entre sesiones, usar el
+workflow `destroy.yml`. Los 3 envs se destruyen independientemente.
+
+## Sprint 4 gate
+
+Después de aplicar prod, desde una VM del MIG prod (vía IAP SSH):
+```bash
+gcloud compute ssh <mig-vm> --project=<prod-app-project> --tunnel-through-iap -- \
+  "ping -c3 <onprem-host-ip> && dig +short host.banorterra.local && curl -s http://host.banorterra.local/"
+```
+Los 3 (ping, dig, curl) deben responder para dar Sprint 4 por pasado.
+
+## Cómo correrlo
+
+Pre-requisitos: stages 0-4 aplicados para ese env (stage 4 crea los app projects; stage 3 spoke crea
+el subnet; stage 2 tiene las CMEK keys y el secret `sql-admin-pass`).
+
+Vía pipeline: PR a main dispara `pr.yml` (plan con plan-SA); merge dispara `apply.yml` con
+`sa-terraform-workloads`.
+
+Local, impersonando la SA:
+```bash
+cd stages/5-workloads/envs/prod
+terraform init -backend-config="bucket=$(cd ../../../0-bootstrap && terraform output -raw state_bucket)"
+export GOOGLE_IMPERSONATE_SERVICE_ACCOUNT="$(
+  cd ../../../0-bootstrap && terraform output -json stage_service_accounts | jq -r .workloads
+)"
+terraform plan -out tfplan
+terraform apply tfplan
+```
+
+Sin credenciales:
+```bash
+terraform fmt -check
+terraform validate
+terraform test     # mock_provider, no toca GCP
+```
+
+## Pendientes conocidos
+
+- **External HTTPS LB + Cloud Armor** (OWASP rules) — el spec lo pide; PR aparte.
+- **Internal Load Balancer** para servicios GKE internos — PR aparte.
+- **Filestore + Memorystore** — PR aparte.
+- **Backup and DR Service** — el provider soporta parcial (unos recursos en beta). PR aparte con investigación.
+- **Cloud SQL password_wo + ephemeral**: cuando el provider lo exponga, cambiar `data` → `ephemeral` en `modules/app-workloads/cloud_sql.tf`.
+- **Apagar dev/qa fuera de horario** — spec lo pide. Candidate: GitHub Actions scheduled que dispare `destroy.yml` nocturno.
+- **DR drill**: restaurar Cloud SQL y una carga de GKE en us-south1 dentro del RTO de 4h — manual, no hay test automatizado todavía.
