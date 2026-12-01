@@ -20,6 +20,15 @@ resource "google_container_cluster" "app" {
   initial_node_count       = 1
   deletion_protection      = false
 
+  # The default pool lives only while the cluster is created, but its VM still has to pass the org policy
+  # compute.requireShieldedVm: without Secure Boot the create fails ("Constraint ... violated").
+  node_config {
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
+    }
+  }
+
   release_channel {
     channel = var.gke_release_channel
   }
@@ -57,7 +66,7 @@ resource "google_container_cluster" "app" {
 
   resource_labels = merge(var.labels, { app = var.app })
 
-  # Private cluster CIDR is managed inline; omitting removes drift noise.
+  # node_config only describes the temporary default pool; ignore it after the create.
   lifecycle {
     ignore_changes = [node_config]
   }
