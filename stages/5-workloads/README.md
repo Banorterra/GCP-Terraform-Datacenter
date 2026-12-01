@@ -16,8 +16,10 @@ Para cada entrada de `var.apps`:
 | Cloud Storage con CMEK + versioning + lifecycle | ✓ | `storage_buckets` | `data` + `backups` | `data` | `data` |
 | GKE privado + node pool | | `enable_gke` | regional HA | zonal | — |
 | Cloud SQL Postgres private IP + CMEK | | `enable_cloud_sql` | HA + replica DR | single-zone | — |
-| Memorystore for Redis, IP privada (PSA) | | `enable_redis` | STANDARD_HA | BASIC | — |
+| Memorystore for Redis, IP privada (PSA) + CMEK | | `enable_redis` | STANDARD_HA | BASIC | — |
 | Load balancer externo HTTP(S) + Cloud Armor | | `enable_lb` | ✓ | ✓ | ✓ |
+| Cloud Run con Direct VPC egress | | `enable_cloud_run` | ✓ | ✓ | ✓ |
+| Filestore BASIC_HDD 1 TiB (NFS), IP privada (PSA) | | `enable_filestore` | ✓ | — | — |
 
 El load balancer es la única entrada pública: las VMs del MIG no tienen IP externa. Cada petición pasa por la
 política de Cloud Armor (`modules/cloud-armor`: reglas OWASP de SQL injection, XSS, LFI, RFI, RCE y escáneres que
@@ -32,7 +34,27 @@ curl -i http://<ip>/                       # 200: responde una VM del MIG
 curl -i "http://<ip>/?id=1'%20OR%20'1'='1"   # 403: Cloud Armor bloquea la SQL injection
 ```
 
-El spec también pide **ILB, Filestore y Backup-DR**: no están todavía (follow-ups).
+Cloud Run corre la imagen de ejemplo `hello` de Google y escala a cero, así que no cuesta mientras nadie lo llama.
+Sus instancias toman IP en la subred del entorno (Direct VPC egress), así que llegan a Cloud SQL, Memorystore y
+on-prem por IP privada. La org policy `iam.allowedPolicyMemberDomains` no deja abrirlo a `allUsers`: solo lo llaman
+los grupos de `cloud_run_invokers` con un token de identidad.
+
+```bash
+curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" <cloud_run_url>   # "It's running!"
+```
+
+Filestore es un disco NFS compartido. Solo prod lo prende porque el tier más chico (BASIC_HDD, 1 TiB) cuesta unos
+160 USD al mes. Desde una VM del MIG (por IAP SSH):
+
+```bash
+sudo mount <filestore_ip>:/share /mnt && df -h /mnt
+```
+
+Memorystore cifra en reposo con la llave `sql` de la etapa 2 (la llave de las bases de datos). La etapa 4 le da
+permiso al agente de Memorystore sobre esa llave.
+
+**Backup and DR Service** queda como mejora futura ([ADR 0010](../../docs/adr/0010-backup-dr-future.md)). El
+**ILB** tampoco está todavía.
 
 ## Decisiones
 
@@ -53,9 +75,10 @@ El spec también pide **ILB, Filestore y Backup-DR**: no están todavía (follow
 |---|---|---|
 | dev | 1 `e2-micro` MIG + 1 bucket | ~$7 |
 | qa | 1-2 `e2-small` MIG + GKE zonal 1-2 nodes + Cloud SQL `f1-micro` + 1 bucket | ~$200 |
-| prod | 2-4 `e2-small` MIG + GKE regional 1-3 nodes + Cloud SQL HA `db-custom-2-7680` + replica DR + 2 buckets | ~$500 |
+| prod | 2-4 `e2-small` MIG + GKE regional 1-3 nodes + Cloud SQL HA `db-custom-2-7680` + replica DR + Filestore 1 TiB + 2 buckets | ~$660 |
 
-Total aproximado con los 3 envs encendidos: **~$700/mes**. Para parar entre sesiones, usar el
+Total aproximado con los 3 envs encendidos: **~$860/mes** (sin contar el LB ni Memorystore). Cloud Run no cuesta
+mientras escala a cero. Para parar entre sesiones, usar el
 workflow `destroy.yml`. Los 3 envs se destruyen independientemente.
 
 ## Sprint 4 gate
@@ -96,9 +119,8 @@ terraform test     # mock_provider, no toca GCP
 ## Pendientes conocidos
 
 - **Internal Load Balancer** para servicios GKE internos — PR aparte.
-- **Filestore** — PR aparte.
-- **CMEK en Memorystore**: requiere dar la llave al agente de Redis en la etapa 4.
-- **Backup and DR Service** — el provider soporta parcial (unos recursos en beta). PR aparte con investigación.
+- **Backup and DR Service**: mejora futura, ver ADR 0010.
+- **CMEK en Filestore**: los tiers BASIC no lo soportan.
 - **Cloud SQL password_wo + ephemeral**: cuando el provider lo exponga, cambiar `data` → `ephemeral` en `modules/app-workloads/cloud_sql.tf`.
 - **Apagar dev/qa fuera de horario** — spec lo pide. Candidate: GitHub Actions scheduled que dispare `destroy.yml` nocturno.
 - **DR drill**: restaurar Cloud SQL y una carga de GKE en us-south1 dentro del RTO de 4h — manual, no hay test automatizado todavía.

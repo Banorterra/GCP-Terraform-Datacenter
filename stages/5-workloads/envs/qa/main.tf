@@ -99,6 +99,13 @@ module "app" {
   redis_ha        = each.value.redis_ha
   redis_memory_gb = each.value.redis_memory_gb
 
+  enable_filestore      = each.value.enable_filestore
+  filestore_capacity_gb = each.value.filestore_capacity_gb
+
+  enable_cloud_run   = each.value.enable_cloud_run
+  cloud_run_image    = each.value.cloud_run_image
+  cloud_run_invokers = each.value.cloud_run_invokers
+
   enable_lb                   = each.value.enable_lb
   lb_domains                  = each.value.lb_domains
   armor_rate_limit_per_minute = each.value.armor_rate_limit_per_minute

@@ -152,3 +152,24 @@ run "bad_billing_account_is_rejected" {
 
   expect_failures = [var.billing_account]
 }
+
+run "redis_and_cloud_run_agents" {
+  variables {
+    apis = ["sqladmin.googleapis.com", "redis.googleapis.com", "run.googleapis.com", "storage.googleapis.com"]
+  }
+
+  assert {
+    condition     = length([for k in keys(google_kms_crypto_key_iam_member.cmek) : k if startswith(k, "sql/")]) == 2
+    error_message = "The sql key must go to the Cloud SQL agent and to the Memorystore agent."
+  }
+
+  assert {
+    condition     = contains(keys(google_compute_subnetwork_iam_member.network_user), "run")
+    error_message = "With Cloud Run on, its agent must be Network User on the subnet (Direct VPC egress)."
+  }
+
+  assert {
+    condition     = google_project_service_identity.agent["redis"].service == "redis.googleapis.com"
+    error_message = "The Memorystore agent must be created so it can get the key."
+  }
+}

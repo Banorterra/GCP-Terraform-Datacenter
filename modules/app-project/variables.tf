@@ -83,6 +83,7 @@ variable "workloads_roles" {
     "roles/storage.admin",
     "roles/file.editor",
     "roles/redis.admin",
+    "roles/run.admin",
     "roles/backupdr.admin",
     "roles/binaryauthorization.policyEditor",
     "roles/iam.serviceAccountAdmin",
