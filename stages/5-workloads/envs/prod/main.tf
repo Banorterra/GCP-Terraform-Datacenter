@@ -94,6 +94,10 @@ module "app" {
   sql_deletion_protection   = each.value.sql_deletion_protection
 
   storage_buckets = each.value.storage_buckets
+
+  enable_lb                   = each.value.enable_lb
+  lb_domains                  = each.value.lb_domains
+  armor_rate_limit_per_minute = each.value.armor_rate_limit_per_minute
 }
 
 check "env_matches_prefix" {

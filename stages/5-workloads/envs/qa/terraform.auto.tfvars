@@ -26,6 +26,8 @@ apps = {
     sql_tier         = "db-f1-micro"
     sql_disk_size_gb = 10
 
+    enable_lb = true # external HTTP load balancer + Cloud Armor in front of the MIG (HTTP only: no domain yet)
+
     storage_buckets = {
       data = { versioning = true, lifecycle_age_days = 30 }
     }

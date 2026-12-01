@@ -39,6 +39,11 @@ variable "apps" {
     sql_create_dr_replica   = optional(bool, false)
     sql_deletion_protection = optional(bool, false)
 
+    # External load balancer + Cloud Armor
+    enable_lb                   = optional(bool, false)
+    lb_domains                  = optional(list(string), [])
+    armor_rate_limit_per_minute = optional(number, 300)
+
     # Cloud Storage
     storage_buckets = optional(map(object({
       versioning         = optional(bool, true)

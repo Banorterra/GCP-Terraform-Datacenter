@@ -245,3 +245,23 @@ variable "storage_buckets" {
     data = {}
   }
 }
+
+# ---- External load balancer + Cloud Armor (optional) ----
+
+variable "enable_lb" {
+  description = "Create the external HTTP(S) load balancer with Cloud Armor in front of the MIG."
+  type        = bool
+  default     = false
+}
+
+variable "lb_domains" {
+  description = "Domains for the managed TLS certificate. Empty = HTTP only (port 80) on the load balancer IP."
+  type        = list(string)
+  default     = []
+}
+
+variable "armor_rate_limit_per_minute" {
+  description = "Requests per minute per client IP before Cloud Armor answers 429. null turns the rate limit off."
+  type        = number
+  default     = 300
+}

@@ -41,3 +41,13 @@ output "bucket_names" {
   description = "Bucket names per app."
   value       = { for k, m in module.app : k => m.bucket_names }
 }
+
+output "lb_urls" {
+  description = "External load balancer URL per app (null when disabled). Test with curl; Cloud Armor answers 403 to attacks."
+  value       = { for k, m in module.app : k => m.lb_url }
+}
+
+output "armor_policies" {
+  description = "Cloud Armor policy name per app (null when disabled)."
+  value       = { for k, m in module.app : k => m.armor_policy_name }
+}
