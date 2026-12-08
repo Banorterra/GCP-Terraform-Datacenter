@@ -4,16 +4,18 @@ Terraform repository for the GCP "datacenter" (landing zone) described in the pr
 It adapts Google's [terraform-example-foundation](https://github.com/terraform-google-modules/terraform-example-foundation)
 to the spec's stages, GitHub Actions pipeline and acceptance criteria.
 
-## Status (2026-11-27)
+## Status (2026-12-08)
+
+All six stages are merged on `main` (last change 2026-12-01, PR #42). The project was delivered on 2026-12-03.
 
 | Stage | State | Open work |
 |---|---|---|
-| 0-bootstrap | Applied (by hand, once) | Secure tags for the firewall need `roles/resourcemanager.tagAdmin` for a stage account (team decision) |
-| 1-org | Applied by the pipeline (#20: read-only access for people, VPC-SC Policy Denied logs) | #23: networking APIs in `net-hub` and VM permission for the networks account |
-| 2-security | Applied by the pipeline | VPC-SC perimeter in dry-run; review its violations before enforcing (ADR 0006). #24: the networks plan account reads the VPN key |
-| 3-networks | Applied: hub and simulated on-prem (`envs/shared`), spokes (`envs/{dev,qa,prod}`, `modules/network-spoke`) | Run the Sprint 4 gate; destroy after testing |
-| 4-projects | In review (`envs/{dev,qa,prod}`, `modules/app-project`): one app project per environment | Merge #31 first (CI/CD without billing frees the slot for the qa app project) |
-| 5-workloads | Scaffolding | Starts after the Sprint 4 gate |
+| 0-bootstrap | Applied (by hand, once). CI/CD project left without billing (#31) to free a billing slot | None |
+| 1-org | Applied by the pipeline: folders, org policies, audit bucket (moved to the security project, ADR 0008), SCC, budgets, read-only access for people | None |
+| 2-security | Applied by the pipeline: KMS, generated secrets, VPC-SC perimeter around prod | VPC-SC perimeter still in dry-run (`vpc_sc_enforce = false`); review its violations before enforcing (ADR 0006) |
+| 3-networks | Merged: hub and simulated on-prem (`envs/shared`), spokes (`envs/{dev,qa,prod}`, `modules/network-spoke`), optional Sprint 4 gate VM | Replace the sandbox CIDR plan with the client's signed one |
+| 4-projects | Merged (#27): one app project per environment (`modules/app-project`, ADR 0009) | None |
+| 5-workloads | Merged (#33-#39): MIG, GKE, Cloud SQL, Memorystore, Cloud Storage, load balancer, Cloud Armor (prod), Cloud Run, Filestore (`modules/app-workloads`, `modules/load-balancer`, `modules/cloud-armor`) | Backup and DR Service left as future work (ADR 0010). Cloud Armor OWASP rules, and Cloud Armor in dev and qa, are off because our billing accounts have quota 0 |
 
 The pipeline is in use: PRs plan every touched root with read-only accounts (new roots against an empty state), and a
 merge to `main` applies stage by stage in series, each root after its environment's reviewers approve the saved plan.
@@ -21,7 +23,7 @@ merge to `main` applies stage by stage in series, each root after its environmen
 ## Layout
 
 ```
-modules/                reusable modules (see modules/README.md): kms; network-spoke; app-project
+modules/                reusable modules (see modules/README.md): kms; network-spoke; app-project; app-workloads; load-balancer; cloud-armor
 stages/_shared/         boilerplate copied into every root by scripts/sync-boilerplate.sh
 stages/0-bootstrap/     seed + CI/CD projects, state bucket, stage service accounts, Workload Identity (manual, once)
 stages/1-org/           folders, org policies, logging, SCC, budgets
@@ -93,6 +95,6 @@ docs/adr/               architecture decision records
 
 ## Schedule note
 
-As of 2026-11-27 the project is in Sprint 5 (operation and DR), with delivery on 2026-12-03. The network (Sprint 3)
-is the critical path: Sprint 4 cannot start until a prod VM reaches an on-prem host by private IP and resolves its
-DNS. The stage 3 README explains the gate VM that runs this check.
+Delivered on 2026-12-03, after Sprint 5 (operation and DR). The network (Sprint 3) was the critical path: Sprint 4
+could not start until a prod VM reached an on-prem host by private IP and resolved its DNS. The stage 3 README
+explains the gate VM that runs this check. `destroy.yml` tears stages down between tests to save credit.
