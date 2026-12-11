@@ -13,7 +13,7 @@ the names stay taken. Give `keyring_name` a random suffix if the ring may be rec
 
 Example: [examples/basic](examples/basic). Tests: `terraform test` from this folder (mock provider).
 
-Regenerate the tables below with `terraform-docs markdown table --output-file README.md .`
+Regenerate the tables below with `scripts/docs.sh` (terraform-docs, config in `.terraform-docs.yml`).
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -27,7 +27,7 @@ Regenerate the tables below with `terraform-docs markdown table --output-file RE
 
 | Name | Version |
 |------|---------|
-| <a name="provider_google"></a> [google](#provider\_google) | 6.50.0 |
+| <a name="provider_google"></a> [google](#provider\_google) | ~> 6.0 |
 
 ## Modules
 
@@ -46,14 +46,14 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| <a name="input_destroy_scheduled_duration"></a> [destroy\_scheduled\_duration](#input\_destroy\_scheduled\_duration) | How long a key version stays in DESTROY\_SCHEDULED before it is gone for good (and stops being billed). 1 day is the minimum. | `string` | `"86400s"` | no |
-| <a name="input_encrypters_decrypters"></a> [encrypters\_decrypters](#input\_encrypters\_decrypters) | Members that may encrypt and decrypt with each key (roles/cloudkms.cryptoKeyEncrypterDecrypter), by key name. Usually service agents, for example service-<number>@gs-project-accounts.iam.gserviceaccount.com. | `map(list(string))` | `{}` | no |
 | <a name="input_keyring_name"></a> [keyring\_name](#input\_keyring\_name) | Name of the key ring. Key rings and keys can never be deleted in GCP, so a name can be used only once per project and location. | `string` | n/a | yes |
-| <a name="input_keyring_viewers"></a> [keyring\_viewers](#input\_keyring\_viewers) | Members that may see the key ring and its keys, not use them (roles/cloudkms.viewer). Use groups, not users. | `list(string)` | `[]` | no |
 | <a name="input_keys"></a> [keys](#input\_keys) | Keys to create in the ring, by name. Each one may override the rotation period. Purpose is always ENCRYPT\_DECRYPT (symmetric, what CMEK uses). | <pre>map(object({<br/>    rotation_period = optional(string)<br/>  }))</pre> | n/a | yes |
-| <a name="input_labels"></a> [labels](#input\_labels) | Labels for every key. Add the key's own app label here; the provider's default\_labels add the rest. | `map(string)` | `{}` | no |
 | <a name="input_location"></a> [location](#input\_location) | Region of the key ring, for example northamerica-south1. A CMEK key must be in the same region as the data it protects. | `string` | n/a | yes |
 | <a name="input_project_id"></a> [project\_id](#input\_project\_id) | Project that holds the key ring (the security project). | `string` | n/a | yes |
+| <a name="input_destroy_scheduled_duration"></a> [destroy\_scheduled\_duration](#input\_destroy\_scheduled\_duration) | How long a key version stays in DESTROY\_SCHEDULED before it is gone for good (and stops being billed). 1 day is the minimum. | `string` | `"86400s"` | no |
+| <a name="input_encrypters_decrypters"></a> [encrypters\_decrypters](#input\_encrypters\_decrypters) | Members that may encrypt and decrypt with each key (roles/cloudkms.cryptoKeyEncrypterDecrypter), by key name. Usually service agents, for example service-<number>@gs-project-accounts.iam.gserviceaccount.com. | `map(list(string))` | `{}` | no |
+| <a name="input_keyring_viewers"></a> [keyring\_viewers](#input\_keyring\_viewers) | Members that may see the key ring and its keys, not use them (roles/cloudkms.viewer). Use groups, not users. | `list(string)` | `[]` | no |
+| <a name="input_labels"></a> [labels](#input\_labels) | Labels for every key. Add the key's own app label here; the provider's default\_labels add the rest. | `map(string)` | `{}` | no |
 | <a name="input_protection_level"></a> [protection\_level](#input\_protection\_level) | SOFTWARE (0.06 USD per key version per month) or HSM (about 1-2.50 USD per version per month). | `string` | `"SOFTWARE"` | no |
 | <a name="input_rotation_period"></a> [rotation\_period](#input\_rotation\_period) | Default automatic rotation period, in seconds with an 's' suffix. Spec: every 90 days (7776000s) at most. | `string` | `"7776000s"` | no |
 
